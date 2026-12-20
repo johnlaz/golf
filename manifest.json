@@ -1,6 +1,6 @@
 {
-  "name": "LAZLAB Links",
-  "short_name": "Links",
+  "name": "Laz Links",
+  "short_name": "Laz Links",
   "description": "3D golf simulator for the living room",
   "start_url": "./",
   "scope": "./",

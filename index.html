@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>LAZLAB Links · Golf Simulator</title>
+<title>Laz Links · Golf Simulator</title>
 <meta name="theme-color" content="#0b1a2e">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Links">
+<meta name="apple-mobile-web-app-title" content="Laz Links">
 <style>
 :root{--g:#5be08a;--gold:#ffd23f;--ink:#f4f8f2;--glass:rgba(10,22,16,.58);--line:rgba(255,255,255,.14)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -52,7 +52,7 @@ body.inmenu .panel{display:none}
 #chargeWrap{left:50%;bottom:90px;transform:translateX(-50%);width:260px;height:12px;border-radius:8px;padding:0;overflow:hidden;opacity:0;transition:opacity .15s}
 #chargeWrap.on{opacity:1}
 #charge{height:100%;width:0;background:linear-gradient(90deg,var(--g),var(--gold))}
-#putInfo{left:50%;top:38%;transform:translateX(-50%);padding:6px 14px;font-size:22px;font-weight:800;opacity:0;transition:opacity .15s;pointer-events:none}
+#putInfo{max-width:92vw;width:max-content;text-align:center;left:50%;top:38%;transform:translateX(-50%);padding:6px 14px;font-size:22px;font-weight:800;opacity:0;transition:opacity .15s;pointer-events:none}
 #putInfo.on{opacity:1}
 #result{right:16px;bottom:16px;padding:14px 18px;min-width:230px;max-width:300px;opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none}
 #result.on{opacity:1;transform:none}
@@ -65,15 +65,15 @@ body.inmenu .panel{display:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:10;background:rgba(5,14,9,.38);backdrop-filter:blur(3px)}
 .ov.on{display:flex}
-.card{background:rgba(12,28,20,.92);border:1px solid var(--line);border-radius:22px;padding:28px 32px;max-width:min(620px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.card{max-height:94vh;overflow-x:hidden;overflow-y:auto;background:rgba(12,28,20,.92);border:1px solid var(--line);border-radius:22px;padding:28px 32px;max-width:min(620px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.5)}
 #menu h2{margin:0;font-size:38px;letter-spacing:.02em}
 #menu h2 em{font-style:normal;color:var(--g)}
 #menuSub{margin:6px 0 18px;opacity:.75}
 .pc{display:flex;gap:8px;margin:8px 0 14px}
 .pc button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);font-size:16px;font-weight:800;cursor:pointer}
 .pc button.on{background:var(--g);color:#0b2314}
-#names{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
-#names input{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font-size:15px}
+#names{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:16px}
+#names input{width:100%;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font-size:15px}
 .go{width:100%;padding:15px;border-radius:14px;border:0;background:linear-gradient(135deg,#5be08a,#37c26e);color:#08210f;font-size:18px;font-weight:900;cursor:pointer;letter-spacing:.03em}
 .how{font-size:13px;opacity:.78;line-height:1.55;margin:0 0 16px}
 .how b{color:var(--gold)}
@@ -81,6 +81,7 @@ body.inmenu .panel{display:none}
 #loading .card{background:none;border:0;box-shadow:none;text-align:center}
 .spin{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.15);border-top-color:var(--g);margin:0 auto 14px;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+#score .card{overflow-x:auto}
 #score table{border-collapse:collapse;width:100%;font-size:17px}
 #score th,#score td{padding:9px 14px;text-align:center;border-bottom:1px solid var(--line)}
 #score th{font-weight:800;text-align:left}
@@ -90,6 +91,7 @@ body.inmenu .panel{display:none}
 #score td.tot{font-weight:900;font-size:20px}
 #score td.tot small{display:inline;font-size:12px}
 @media (max-width:760px){#players{top:auto;bottom:230px;right:10px}#hole{left:10px;top:10px;padding:8px 12px}#holeName{font-size:20px}#wind{right:10px;top:10px}#clubs{left:10px;bottom:10px}#result{right:10px;bottom:auto;top:120px;max-width:210px;padding:10px}}
+@media (max-width:560px){#putInfo{font-size:15px;top:30%}#score .card{padding:16px 10px}#score table{font-size:13px}#score th,#score td{padding:7px 3px}#score td:first-child{text-align:left;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:4px}#score small{font-size:8px}#score td.tot{font-size:15px}#hole{right:10px;min-width:0}#hole .stat{gap:14px}#wind{left:10px;right:auto;top:118px;padding:5px 12px;gap:8px}#windArrow{width:28px;height:28px}#windSpd{font-size:16px}#wind small{display:inline;margin-right:6px}#result{top:172px!important}}
 </style>
 </head>
 <body class="inmenu">
@@ -121,7 +123,7 @@ body.inmenu .panel{display:none}
 <div id="score" class="ov"><div class="card"><table id="scoreTable"></table><button id="scoreBtn" class="go" style="margin-top:16px" onclick="document.getElementById('score').classList.remove('on')">Close</button></div></div>
 
 <div id="menu" class="ov on"><div class="card">
-  <h2>LAZLAB <em>Links</em></h2>
+  <h2>Laz <em>Links</em></h2>
   <p id="menuSub">Nine holes. One or more players. Take turns on the same screen.</p>
   <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.7">Players</div>
   <div class="pc" id="pc"><button class="on" data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button></div>

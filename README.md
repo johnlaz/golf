@@ -1,4 +1,4 @@
-# LAZLAB Links: golf simulator
+# Laz Links: golf simulator
 
 A 3D golf simulator that runs in the browser (Three.js). Nine holes (play 3, 6 or 9), 1 to 4 players taking turns, 10 clubs plus a putter, wind, bunkers, water, trees and rolling greens.
 
