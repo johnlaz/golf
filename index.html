@@ -143,8 +143,11 @@ body.inmenu .panel{display:none}
   <div class="pc" id="pc"><button class="on" data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button></div>
   <div id="names"></div>
   <p class="how"><b>Mouse or touch:</b> press, drag <b>down</b> to take the club back (farther = more power), then flick <b>up</b> through the start line. A smooth, unhurried backswing and a quicker downswing gives clean contact. Drift sideways to hook or slice. <b>Keys:</b> ↑ ↓ club, ← → aim, hold Space then release to swing, Tab for the scorecard.</p>
+  <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.7">Swing with</div>
+  <div class="pc" id="ic"><button class="on" data-i="mouse">Mouse / touch</button><button data-i="camera">Camera</button></div>
   <div class="pc" id="hc"><button data-h="3">3 holes</button><button data-h="6">6 holes</button><button class="on" data-h="9">9 holes</button></div>
   <button class="go" id="startBtn">Tee off</button>
+  <div style="text-align:center;font-size:11px;opacity:.45;margin-top:10px">v2.1 · 9 holes · camera swing</div>
 </div></div>
 <div id="loading" class="ov"><div class="card"><div class="spin"></div><div id="loadMsg">Loading…</div></div></div>
 
@@ -162,12 +165,20 @@ names();
 let nH = 9;
 $('hc').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; nH = +b.dataset.h; [...$('hc').children].forEach(x => x.classList.toggle('on', x === b)); });
 $('pc').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; n = +b.dataset.n; [...$('pc').children].forEach(x => x.classList.toggle('on', x === b)); names(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+let inp = 'mouse';
+$('ic').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; inp = b.dataset.i; [...$('ic').children].forEach(x => x.classList.toggle('on', x === b)); });
+// pick up new versions right away: when a new service worker takes over, reload once
+if ('serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
+}
 const game = createGame();
 game.run();
 $('startBtn').onclick = () => {
   const list = [...$('names').querySelectorAll('input')].map(i => i.value.trim());
   game.startRound(Array.from({ length: n }, (_, i) => list[i] || 'Player ' + (i + 1)), nH);
+  if (inp === 'camera') setTimeout(() => game.setInputMode('camera'), 600);
   setTimeout(() => $('hint').classList.add('on'), 2500); setTimeout(() => $('hint').classList.remove('on'), 14000);
 };
 </script>
