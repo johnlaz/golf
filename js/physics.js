@@ -152,7 +152,9 @@ function rollStep(b, dt, world) {
   const vn = vx * n.x + vy * n.y + vz * n.z;
   vx -= vn * n.x; vy -= vn * n.y; vz -= vn * n.z;
   // gravity along the slope
-  const gx = G * n.x * n.y, gy = -G * (1 - n.y * n.y), gz = G * n.z * n.y;
+  // a rolling ball feels 5/7 of the slope pull; greens are softened further so breaks match real-world break tables
+  const gs = surfKey === 'green' ? 0.27 : 5 / 7;
+  const gx = G * n.x * n.y * gs, gy = -G * (1 - n.y * n.y), gz = G * n.z * n.y * gs;
   vx += gx * dt; vy += gy * dt; vz += gz * dt;
   const sp = Math.hypot(vx, vy, vz);
   const dec = (S.mu * G + S.c * sp) * dt;
@@ -162,7 +164,7 @@ function rollStep(b, dt, world) {
   b.p.x += vx * dt; b.p.z += vz * dt;
   b.p.y = world.height(b.p.x, b.p.z) + R;
   // slope may keep it moving; stop only when slow and the slope pull is below resistance
-  const slopePull = G * Math.hypot(n.x, n.z) / Math.max(n.y, 0.2);
+  const slopePull = G * gs * Math.hypot(n.x, n.z) / Math.max(n.y, 0.2);
   b.rollT = (b.rollT || 0) + dt;
   const hold = S.mu * G * (surfKey === 'green' ? 1.05 : 2.4);       // static friction is stronger than rolling resistance
   if ((ns < 0.05 && slopePull < hold) || (ns < 0.3 && b.rollT > 10) || b.rollT > 22) { b.mode = 'stopped'; b.v.x = b.v.y = b.v.z = 0; }

@@ -1,6 +1,6 @@
 # LAZLAB Links: golf simulator
 
-A 3D golf simulator that runs in the browser (Three.js). Two holes, 1 to 4 players taking turns, 10 clubs plus a putter, wind, bunkers, water, trees and rolling greens.
+A 3D golf simulator that runs in the browser (Three.js). Nine holes (play 3, 6 or 9), 1 to 4 players taking turns, 10 clubs plus a putter, wind, bunkers, water, trees and rolling greens.
 
 Open `index.html` from a web server (GitHub Pages works). Nothing to install.
 
@@ -8,7 +8,7 @@ Open `index.html` from a web server (GitHub Pages works). Nothing to install.
 
 - **Swing (mouse or touch):** press, drag **down** to take the club back (farther = more power), then flick **up** through the start line. A smooth backswing and a quicker downswing gives clean contact. Sideways drift hooks or slices.
 - **Keys:** up/down club, left/right aim (Shift for fine), hold Space and release to swing, `P` putt line on/off, Tab scorecard.
-- **Putting:** same gesture. A dotted green line previews the roll, including slope.
+- **Putting:** same gesture. Before you putt, the green read shows distance, slope and the break for a dead-aim putt at the right pace. A dotted line previews the roll while you swing. The cup is real: slow, centred putts drop, fast or off-centre ones lip out.
 
 ## How it is built
 

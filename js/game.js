@@ -125,7 +125,7 @@ export function createGame() {
     for (let s = 0; s <= 1; s += 0.004) {
       const pt = pathPoint(H.path, s);
       const dd = Math.hypot(pt.x - b.x, pt.z - b.z);
-      if (pt.z < b.z - 20 && dd >= 190) { best = pt; break; }
+      if (pt.z < b.z - 20 && dd >= 228) { best = pt; break; }
       best = pt;
     }
     return Math.atan2(best.x - b.x, -(best.z - b.z)) / DEG;
@@ -162,6 +162,7 @@ export function createGame() {
   function placeGolfer() {
     const p = curPlayer();
     const y = G.course.height(p.ball.x, p.ball.z);
+    if (golfer.setColors) golfer.setColors(p.color, '#f4f4f0');
     golfer.placeAt({ x: p.ball.x, z: p.ball.z }, heading(), y);
     golfer.setPhase(G.phase);
     setBallMesh(p.ball.x, y + P.R, p.ball.z);
@@ -197,8 +198,33 @@ export function createGame() {
       targetFlag.visible = G.state === 'address';
       targetFlag.position.set(tx, c.height(tx, tz) + 1.2, tz);
       G.carryEst = cr;
-    } else targetFlag.visible = false;
+    } else { targetFlag.visible = false; greenRead(); }
     refreshHud();
+  }
+
+  // Read the green: find the pace that just reaches the cup on a dead-aim line, report slope and break.
+  function greenRead() {
+    const p = curPlayer(), c = G.course; if (!p || !c || G.state !== 'address') return;
+    const pin = pinPos(), dist = Math.hypot(pin.x - p.ball.x, pin.z - p.ball.z);
+    if (dist > 30 || c.surface(p.ball.x, p.ball.z) !== 'green') { $('putInfo').classList.remove('on'); return; }
+    const h = heading(), wd = world();
+    const roll = (v) => {
+      const b = { p: { x: p.ball.x, y: c.height(p.ball.x, p.ball.z) + P.R, z: p.ball.z }, v: { x: h.x * v, y: 0, z: h.z * v }, heading: h, back: 0, side: 0, mode: 'roll', t: 0 };
+      for (let i = 0; i < 900 && b.mode === 'roll'; i++) P.stepBall(b, 0.01, wd);
+      return b;
+    };
+    const along = (b) => (b.p.x - p.ball.x) * h.x + (b.p.z - p.ball.z) * h.z;
+    let lo = 0.3, hi = 9; const want = Math.min(dist, 29) + 0.25;
+    for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; (along(roll(m)) < want ? lo = m : hi = m); }
+    const b = roll((lo + hi) / 2);
+    const lat = (b.p.x - pin.x) * (-h.z) + (b.p.z - pin.z) * h.x; // + = ball ends right of the cup
+    const dh = c.height(pin.x, pin.z) - c.height(p.ball.x, p.ball.z);
+    const inch = Math.abs(lat) / 0.0254, brk = inch < 2 ? 'straight' : Math.round(inch) + ' in ' + (lat > 0 ? 'left' : 'right');
+    // ball ends right of the cup => the putt breaks left to right on that line => aim left; word it as the break direction
+    const slope = Math.abs(dh) < 0.05 ? 'flat' : dh > 0 ? 'uphill' : 'downhill';
+    G.putRead = { dist, lat, dh, pace: (lo + hi) / 2 };
+    const el = $('putInfo'); el.textContent = ft(dist).toFixed(0) + ' ft · ' + slope + ' · ' + (inch < 2 ? 'straight' : (lat > 0 ? 'breaks left→right ' : 'breaks right→left ') + Math.round(inch) + ' in');
+    el.classList.add('on');
   }
   function setAim(a) { G.aim = clamp(a, -40, 40); const p = curPlayer(); placeGolfer(); updateAim(); }
   function setClub(i) {
@@ -400,8 +426,24 @@ export function createGame() {
       // cup
       if (b.mode !== 'air' || b.p.y < c.height(b.p.x, b.p.z) + 0.12) {
         const pin = pinPos(), dd = Math.hypot(b.p.x - pin.x, b.p.z - pin.z), sp = Math.hypot(b.v.x, b.v.z);
-        if (dd < 0.075 && sp < 2.4 && b.mode !== 'holed') { holeOut(b); break; }
-        if (b.mode === 'roll' && dd < 0.35 && sp < 0.9 && b.putt) { b.p.x += (pin.x - b.p.x) * 0.3; b.p.z += (pin.z - b.p.z) * 0.3; }
+        if (b.mode !== 'holed') {
+          if (b.mode === 'roll') {
+            // real cup: the ball drops if it arrives slowly enough for how far off-centre it crosses; otherwise it lips out
+            const R_CUP = 0.054;
+            if (dd < R_CUP) {
+              const vcap = 1.75 * (1 - dd / R_CUP) + 0.30;
+              if (sp < vcap) { holeOut(b); break; }
+              if (!b.lipped && sp < 3.4 && dd > 0.012) {
+                b.lipped = true;
+                // deflect off the far rim: turn the velocity away from the cup centre, lose some pace
+                const ox = (b.p.x - pin.x) / dd, oz = (b.p.z - pin.z) / dd, k = 0.55 + 0.35 * (dd / R_CUP);
+                const vx = b.v.x, vz = b.v.z;
+                b.v.x = (vx + ox * sp * k) * 0.8; b.v.z = (vz + oz * sp * k) * 0.8;
+                toast('Lip out!', '#ffd23f', 1200);
+              }
+            }
+          } else if (dd < 0.075 && sp < 2.4) { holeOut(b); break; }
+        }
       }
       if (prevMode === 'air' && b.mode !== 'air') {
         // first touchdown
@@ -483,7 +525,7 @@ export function createGame() {
     // record scores
     for (const p of G.players) p.scores[G.holeIdx] = p.strokes + p.pen;
     renderScorecard(true); $('score').classList.add('on');
-    const last = G.holeIdx >= HOLES.length - 1;
+    const last = G.holeIdx >= G.nHoles - 1;
     $('scoreBtn').textContent = last ? 'Finish round' : 'Next hole ▶';
     $('scoreBtn').onclick = () => { $('score').classList.remove('on'); if (last) finishRound(); else loadHole(G.holeIdx + 1); };
   }
@@ -491,11 +533,12 @@ export function createGame() {
 
   function renderScorecard(final) {
     const t = $('scoreTable'); if (!G.course) return;
-    let h = '<tr><th></th>' + HOLES.map((H, i) => `<th>${i + 1}<small>Par ${H.par}</small></th>`).join('') + '<th>Total</th></tr>';
+    const HL = HOLES.slice(0, G.nHoles || HOLES.length);
+    let h = '<tr><th></th>' + HL.map((H, i) => `<th>${i + 1}<small>Par ${H.par}</small></th>`).join('') + '<th>Total</th></tr>';
     for (const p of G.players) {
       const total = p.scores.reduce((a, b) => a + (b || 0), 0) + (p.scores[G.holeIdx] == null && G.state !== 'menu' ? 0 : 0);
-      const cells = HOLES.map((H, i) => { const s = p.scores[i]; if (s == null) return '<td>–</td>'; const d = s - H.par; return `<td class="${d < 0 ? 'u' : d > 0 ? 'o' : ''}">${s}</td>`; }).join('');
-      const par = HOLES.reduce((a, H, i) => a + (p.scores[i] != null ? H.par : 0), 0);
+      const cells = HL.map((H, i) => { const s = p.scores[i]; if (s == null) return '<td>–</td>'; const d = s - H.par; return `<td class="${d < 0 ? 'u' : d > 0 ? 'o' : ''}">${s}</td>`; }).join('');
+      const par = HL.reduce((a, H, i) => a + (p.scores[i] != null ? H.par : 0), 0);
       const d = total - par; h += `<tr><th style="color:${p.color}">${p.name}</th>${cells}<td class="tot">${total}${par ? ` <small>${d === 0 ? 'E' : d > 0 ? '+' + d : d}</small>` : ''}</td></tr>`;
     }
     t.innerHTML = h;
@@ -611,12 +654,14 @@ export function createGame() {
   function frame(now) {
     const dt = (now - last) / 1000; last = now;
     if (!G.paused) update(dt);
+    if (G.state === 'address' && golfer.idle) golfer.idle(now / 1000);
     renderer.render(scene, camera);
     if (running) requestAnimationFrame(frame);
   }
   function run() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } }
 
-  async function startRound(names) {
+  async function startRound(names, nHoles = HOLES.length) {
+    G.nHoles = Math.min(nHoles, HOLES.length);
     G.players = names.map((n, i) => ({ name: n || 'Player ' + (i + 1), color: PLAYER_COLORS[i], scores: [], strokes: 0, pen: 0, holed: false, ball: { x: 0, z: 0 }, lie: 'tee' }));
     $('menu').classList.remove('on'); document.body.classList.remove('inmenu'); G.shotsLog = [];
     await loadHole(0);
@@ -624,7 +669,7 @@ export function createGame() {
 
   // test / tracker hooks
   const api = {
-    G, startRound, loadHole, fireShot, setAim, setClub, run, update, render() { renderer.render(scene, camera); }, club, nextTurn,
+    G, camera, startRound, loadHole, fireShot, setAim, setClub, run, update, render() { renderer.render(scene, camera); }, club, nextTurn,
     ff(sec, step = 1 / 60) { for (let t = 0; t < sec; t += step) update(step); renderer.render(scene, camera); },
     swing: fireShot,
   };

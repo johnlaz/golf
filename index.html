@@ -122,11 +122,12 @@ body.inmenu .panel{display:none}
 
 <div id="menu" class="ov on"><div class="card">
   <h2>LAZLAB <em>Links</em></h2>
-  <p id="menuSub">Two holes. One or more players. Take turns on the same screen.</p>
+  <p id="menuSub">Nine holes. One or more players. Take turns on the same screen.</p>
   <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.7">Players</div>
   <div class="pc" id="pc"><button class="on" data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button></div>
   <div id="names"></div>
   <p class="how"><b>Mouse or touch:</b> press, drag <b>down</b> to take the club back (farther = more power), then flick <b>up</b> through the start line. A smooth, unhurried backswing and a quicker downswing gives clean contact. Drift sideways to hook or slice. <b>Keys:</b> ↑ ↓ club, ← → aim, hold Space then release to swing, Tab for the scorecard.</p>
+  <div class="pc" id="hc"><button data-h="3">3 holes</button><button data-h="6">6 holes</button><button class="on" data-h="9">9 holes</button></div>
   <button class="go" id="startBtn">Tee off</button>
 </div></div>
 <div id="loading" class="ov"><div class="card"><div class="spin"></div><div id="loadMsg">Loading…</div></div></div>
@@ -142,13 +143,15 @@ function names() {
   box.style.display = n > 1 ? 'grid' : 'none';
 }
 names();
+let nH = 9;
+$('hc').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; nH = +b.dataset.h; [...$('hc').children].forEach(x => x.classList.toggle('on', x === b)); });
 $('pc').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; n = +b.dataset.n; [...$('pc').children].forEach(x => x.classList.toggle('on', x === b)); names(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 const game = createGame();
 game.run();
 $('startBtn').onclick = () => {
   const list = [...$('names').querySelectorAll('input')].map(i => i.value.trim());
-  game.startRound(Array.from({ length: n }, (_, i) => list[i] || 'Player ' + (i + 1)));
+  game.startRound(Array.from({ length: n }, (_, i) => list[i] || 'Player ' + (i + 1)), nH);
   setTimeout(() => $('hint').classList.add('on'), 2500); setTimeout(() => $('hint').classList.remove('on'), 14000);
 };
 </script>
