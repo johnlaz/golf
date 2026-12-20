@@ -58,6 +58,8 @@ body.inmenu .panel{display:none}
 #camRow button{flex:1 1 auto;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);font-weight:700;font-size:11px;cursor:pointer}
 @media (max-width:560px){#cam{top:176px;bottom:auto;width:150px}}
 @media (max-height:460px) and (min-width:561px){#cam{width:170px}#camStatus{min-height:0;margin:5px 2px}body.cam #players{top:16px;right:190px;bottom:auto}}
+#padLine.on{color:var(--g);opacity:1!important}
+.padfocus{outline:3px solid #ffd23f;outline-offset:2px}
 #aimBtns{display:flex;gap:6px;margin-top:9px}
 #aimBtns button{flex:1;padding:8px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);font-weight:700;cursor:pointer}
 #hint{left:50%;bottom:22px;transform:translateX(-50%);padding:10px 18px;font-size:14px;opacity:0;transition:opacity .3s;text-align:center;pointer-events:none;max-width:min(560px,92vw)}
@@ -144,10 +146,11 @@ body.inmenu .panel{display:none}
   <div id="names"></div>
   <p class="how"><b>Mouse or touch:</b> press, drag <b>down</b> to take the club back (farther = more power), then flick <b>up</b> through the start line. A smooth, unhurried backswing and a quicker downswing gives clean contact. Drift sideways to hook or slice. <b>Keys:</b> ↑ ↓ club, ← → aim, hold Space then release to swing, Tab for the scorecard.</p>
   <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.7">Swing with</div>
-  <div class="pc" id="ic"><button class="on" data-i="mouse">Mouse / touch</button><button data-i="camera">Camera</button></div>
+  <div class="pc" id="ic"><button class="on" data-i="mouse">Mouse / touch</button><button data-i="camera">Camera</button><button data-i="pad">Controller</button></div>
+  <div id="padLine" style="font-size:12px;opacity:.6;margin:-6px 0 12px">Controller: press any button to connect</div>
   <div class="pc" id="hc"><button data-h="3">3 holes</button><button data-h="6">6 holes</button><button class="on" data-h="9">9 holes</button></div>
   <button class="go" id="startBtn">Tee off</button>
-  <div style="text-align:center;font-size:11px;opacity:.45;margin-top:10px">v2.1 · 9 holes · camera swing</div>
+  <div style="text-align:center;font-size:11px;opacity:.45;margin-top:10px">v2.2 · 9 holes · camera + controller</div>
 </div></div>
 <div id="loading" class="ov"><div class="card"><div class="spin"></div><div id="loadMsg">Loading…</div></div></div>
 
@@ -178,7 +181,7 @@ game.run();
 $('startBtn').onclick = () => {
   const list = [...$('names').querySelectorAll('input')].map(i => i.value.trim());
   game.startRound(Array.from({ length: n }, (_, i) => list[i] || 'Player ' + (i + 1)), nH);
-  if (inp === 'camera') setTimeout(() => game.setInputMode('camera'), 600);
+  if (inp === 'camera') setTimeout(() => game.setInputMode('camera'), 600); else if (inp === 'pad') game.setInputMode('pad');
   setTimeout(() => $('hint').classList.add('on'), 2500); setTimeout(() => $('hint').classList.remove('on'), 14000);
 };
 </script>

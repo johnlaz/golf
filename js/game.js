@@ -5,6 +5,7 @@ import { HOLES, buildCourse } from './course.js';
 import { createWorld, buildHole, scatterGrass, animateScene, SUN_DIR } from './scene.js';
 import { createGolfer } from './golfer.js';
 import { createCameraInput } from './camera.js';
+import { createGamepad } from './gamepad.js';
 import { sfx } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -284,7 +285,7 @@ export function createGame() {
   function onDown(e) {
     sfx.unlock();
     if (G.state !== 'address') return;
-    if (G.inputMode === 'camera') return;
+    if (G.inputMode === 'camera' || G.inputMode === 'pad') return;
     if (e.target.closest('.panel,button,input')) return;
     G.drag = { x0: e.clientX, y0: e.clientY, t0: performance.now(), peakY: e.clientY, peakX: e.clientX, tPeak: performance.now(), stage: 'back', pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }], back: 0 };
     canvas.setPointerCapture?.(e.pointerId);
@@ -354,12 +355,14 @@ export function createGame() {
     else if (k === 'p') { G.putAssist = !G.putAssist; toast('Putt line ' + (G.putAssist ? 'on' : 'off'), '#fff', 900); }
   });
   addEventListener('keyup', (e) => {
-    if (e.key === ' ' && G.charge && G.state === 'address') {
-      const t = (performance.now() - G.charge.t0) / 1000; G.charge = null;
-      const power = clamp(t / 1.3, 0.1, 1);
-      fireShot({ power, path: (Math.random() - 0.5) * 3, face: (Math.random() - 0.5) * 3, quality: 0.86 + Math.random() * 0.1 });
-    }
+    if (e.key === ' ') releaseCharge();
   });
+  function releaseCharge() {
+    if (!(G.charge && G.state === 'address')) return;
+    const t = (performance.now() - G.charge.t0) / 1000; G.charge = null;
+    const power = clamp(t / 1.3, 0.1, 1);
+    fireShot({ power, path: (Math.random() - 0.5) * 3, face: (Math.random() - 0.5) * 3, quality: 0.86 + Math.random() * 0.1 });
+  }
   addEventListener('wheel', (e) => { if (G.state === 'address' && !e.target.closest('.panel')) { setClub(G.clubIdx + (e.deltaY > 0 ? 1 : -1)); } }, { passive: true });
   canvas.addEventListener('pointerdown', onDown); addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
 
@@ -367,6 +370,7 @@ export function createGame() {
   // swing: { power 0..1.1 | speedMph, path, face, quality }.  Tracker input supplies speedMph directly.
   function fireShot(sw) {
     if (G.state !== 'address') return;
+    try { gp.rumble(sw.power != null ? sw.power : 0.6); } catch (e) {}
     const p = curPlayer(), c = G.course, cl = club(), h = heading();
     const gy = c.height(p.ball.x, p.ball.z);
     const lie = c.surface(p.ball.x, p.ball.z);
@@ -599,6 +603,10 @@ export function createGame() {
       const t = (performance.now() - G.charge.t0) / 1000; const pw = clamp(t / 1.3, 0, 1);
       G.phase = -pw; golfer.setPhase(G.phase); $('charge').style.width = (pw * 100) + '%'; $('chargeWrap').classList.add('on');
       if (club().putter) putPreview(pw);
+    } else if (G.padPull > 0 && G.state === 'address') {
+      const pw = clamp(G.padPull, 0, 1);
+      G.phase = -pw; golfer.setPhase(G.phase); $('charge').style.width = (pw * 100) + '%'; $('chargeWrap').classList.add('on');
+      if (club().putter) putPreview(pw);
     } else $('chargeWrap').classList.remove('on');
     if (G.state === 'swing') stepSwing(dt);
     else if (G.state === 'flight') stepFlight(dt);
@@ -655,6 +663,7 @@ export function createGame() {
 
   function frame(now) {
     const dt = (now - last) / 1000; last = now;
+    padUpdate(dt);
     if (!G.paused) update(dt);
     if (G.state === 'address' && golfer.idle) golfer.idle(now / 1000);
     renderer.render(scene, camera);
@@ -694,9 +703,9 @@ export function createGame() {
   });
   async function setInputMode(m) {
     if (m === 'camera') { if (!(await camIn.start())) return; G.inputMode = 'camera'; }
-    else { camIn.stop(); G.inputMode = 'mouse'; }
+    else { camIn.stop(); G.inputMode = m === 'pad' ? 'pad' : 'mouse'; G.lastMode = G.inputMode; }
     $('camBtn').classList.toggle('on', G.inputMode === 'camera'); document.body.classList.toggle('cam', G.inputMode === 'camera');
-    toast(G.inputMode === 'camera' ? 'Camera swing on' : 'Mouse / touch swing', '#9be7b0', 1400);
+    toast(G.inputMode === 'camera' ? 'Camera swing on' : G.inputMode === 'pad' ? 'Controller swing' : 'Mouse / touch swing', '#9be7b0', 1400);
   }
   $('camBtn').addEventListener('click', () => setInputMode(G.inputMode === 'camera' ? 'mouse' : 'camera'));
   $('camCal').addEventListener('click', () => camIn.calibrate());
@@ -705,11 +714,81 @@ export function createGame() {
   $('camView').addEventListener('click', (e) => { const r = e.currentTarget.getBoundingClientRect(); let nx = (e.clientX - r.left) / r.width; if ($('camView').classList.contains('mirror')) nx = 1 - nx; camIn.pickAt(nx, (e.clientY - r.top) / r.height); });
   addEventListener('keydown', (e) => { if (e.key === 'c' || e.key === 'C') $('camBtn').click(); });
 
+  // ---- controller (Xbox-style): club, aim, swing, menus
+  const gp = createGamepad();
+  let padWas = false, padSw = null, padAimAcc = 0;
+  const padFocus = { r: 0, c: 0 };
+  const menuRows = () => [[...$('pc').children], [...$('ic').children], [...$('hc').children], [$('startBtn')]];
+  function paintFocus(on) {
+    document.querySelectorAll('.padfocus').forEach(e => e.classList.remove('padfocus'));
+    if (!on) return; const rows = menuRows(); padFocus.r = clamp(padFocus.r, 0, rows.length - 1); padFocus.c = clamp(padFocus.c, 0, rows[padFocus.r].length - 1);
+    rows[padFocus.r][padFocus.c].classList.add('padfocus');
+  }
+  function padUpdate(dt) {
+    const s = gp.poll();
+    if (s.connected !== padWas) {
+      padWas = s.connected; $('padLine').textContent = s.connected ? 'Controller connected' : 'Controller: press any button to connect';
+      $('padLine').classList.toggle('on', s.connected);
+      if (s.connected) toast('Controller connected', '#9be7b0', 1500);
+    }
+    if (!s.connected) return;
+    const P_ = s.pressed;
+    // menu
+    if ($('menu').classList.contains('on')) {
+      const rows = menuRows();
+      if (!document.querySelector('.padfocus')) { padFocus.r = 3; padFocus.c = 0; }
+      if (s.nav.has('DOWN')) padFocus.r = Math.min(rows.length - 1, padFocus.r + 1);
+      if (s.nav.has('UP')) padFocus.r = Math.max(0, padFocus.r - 1);
+      if (s.nav.has('RIGHT')) padFocus.c++; if (s.nav.has('LEFT')) padFocus.c--;
+      paintFocus(true);
+      if (P_.has('A')) { const el = rows[padFocus.r][clamp(padFocus.c, 0, rows[padFocus.r].length - 1)]; el.click(); }
+      return;
+    }
+    paintFocus(false);
+    // scorecard / hole-end overlay
+    if ($('score').classList.contains('on')) {
+      if (P_.has('A') || P_.has('B') || P_.has('START')) $('scoreBtn').click();
+      return;
+    }
+    if (P_.has('START')) { $('score').classList.add('on'); renderScorecard(); return; }
+    if (G.state !== 'address') { padSw = null; return; }
+    if (P_.has('X')) { if (G.inputMode === 'camera') setInputMode(G.lastMode || 'mouse'); else $('camBtn').click(); }
+    if (P_.has('Y')) { G.putAssist = !G.putAssist; toast('Putt line ' + (G.putAssist ? 'on' : 'off'), '#fff', 900); }
+    if (P_.has('B')) setAim(0);
+    if (P_.has('UP') || P_.has('LB')) setClub(G.clubIdx - 1);
+    if (P_.has('DOWN') || P_.has('RB')) setClub(G.clubIdx + 1);
+    // aim: left stick (analog) or d-pad steps; hold LT for fine control
+    const fine = s.held.has('LT') ? 0.2 : 1;
+    if (P_.has('LEFT')) setAim(G.aim - fine); if (P_.has('RIGHT')) setAim(G.aim + fine);
+    if (s.lx) setAim(G.aim + Math.sign(s.lx) * s.lx * s.lx * 18 * dt * (s.held.has('LT') ? 0.2 : 1));
+    if (G.inputMode === 'camera') return;
+    // swing with A: hold to charge, release to hit (same as Space)
+    if (P_.has('A') && !G.charge) G.charge = { t0: performance.now() };
+    if (s.released.has('A')) releaseCharge();
+    // swing with the right stick: pull back for power, push forward through the ball
+    const now = performance.now();
+    if (!padSw) { if (s.ry > 0.4 && !G.charge) padSw = { t0: now, peak: s.ry, tPeak: now, xPeak: s.rx, x0: s.rx }; }
+    else {
+      if (s.ry >= padSw.peak - 0.01) { padSw.peak = Math.max(padSw.peak, s.ry); padSw.tPeak = now; padSw.xPeak = s.rx; }
+      G.padPull = padSw.peak;
+      if (s.ry < padSw.peak - 0.4 && s.ry < 0.15 || now - padSw.t0 > 3500) {
+        const sw = padSw; padSw = null; G.padPull = 0;
+        if (sw.peak >= 0.3 && now - sw.t0 < 3500) {
+          const tBack = Math.max(0.12, (sw.tPeak - sw.t0) / 1000);
+          const quality = clamp(1 - Math.abs(Math.log(tBack / 0.9)) * 0.25, 0.6, 1);
+          const path = clamp((s.rx - sw.xPeak) * 8, -7, 7);
+          const face = path + clamp(sw.xPeak * 3, -3, 3);
+          fireShot({ power: clamp(sw.peak, 0.05, 1), path, face, quality });
+        }
+      }
+    }
+  }
+
   // test / tracker hooks
   const api = {
     G, camera, startRound, loadHole, fireShot, setAim, setClub, run, update, render() { renderer.render(scene, camera); }, club, nextTurn,
     ff(sec, step = 1 / 60) { for (let t = 0; t < sec; t += step) update(step); renderer.render(scene, camera); },
-    swing: fireShot, camIn, setInputMode,
+    swing: fireShot, camIn, setInputMode, padUpdate, gp,
   };
   // background fly-over behind the menu
   (async () => { G.course = buildCourse(0); buildHole(W, G.course); G.wind = G.course.winds(); scatterGrass(W, 0, -20, { x: 0, z: -1 }); G.cam.pos.set(25, 16, -30); G.cam.look.set(10, 3, -190); })();

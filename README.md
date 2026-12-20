@@ -46,3 +46,21 @@ Tap **Camera** (or press `C`) to swing with the device camera instead of the mou
 - **Arming:** hold still for a moment until the preview border turns green ("Armed"), then swing. Power comes from swing speed, tempo from backswing:downswing time, and steepness nudges the path.
 - **Calibrate:** tap **Calibrate** and take your hardest swing. That speed becomes 100% power. It is remembered on that device.
 - **Limits:** a single camera sees speed and tempo well but not face angle, so shot shape is only loosely tied to your swing. Higher frame-rate cameras give a better speed read.
+
+## Controller (Xbox-style, Bluetooth)
+
+Pair the controller with the phone, open Laz Links, press any button (Chrome only shows a pad after a press), then pick **Controller** under "Swing with". The controller also works for club, aim and menus in the other modes.
+
+| Control | Action |
+|---|---|
+| D-pad / left stick | Menu navigation, aim (stick is analog) |
+| LB / RB, D-pad up/down | Previous / next club |
+| LT (hold) | Fine aim |
+| A | Menu select; hold to charge, release to swing |
+| Right stick | Pull down for power, push up to swing (a smooth backswing gives cleaner contact) |
+| B | Reset aim |
+| Y | Putt line on/off |
+| X | Toggle camera swing |
+| Start | Scorecard (A / B / Start closes it) |
+
+The controller rumbles on each shot where the browser supports it.
