@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>LAZLAB Links · Golf Simulator</title>
+<meta name="theme-color" content="#0b1a2e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Links">
+<style>
+:root{--g:#5be08a;--gold:#ffd23f;--ink:#f4f8f2;--glass:rgba(10,22,16,.58);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0c1a12;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;display:block;touch-action:none}
+#fx{pointer-events:none}
+body.inmenu .panel{display:none}
+.panel{position:fixed;background:var(--glass);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.28)}
+#hole{left:16px;top:16px;padding:12px 18px;min-width:200px}
+#hole h1{margin:0;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--g);font-weight:800}
+#hole .row{display:flex;align-items:baseline;gap:12px;margin-top:4px}
+#holeName{font-size:26px;font-weight:800}
+#holePar,#holeYds{font-size:15px;opacity:.8}
+#hole .stat{display:flex;gap:18px;margin-top:8px;font-size:12px;opacity:.9}
+#hole .stat b{display:block;font-size:22px;color:#fff}
+#hole .stat span{text-transform:uppercase;letter-spacing:.1em;opacity:.65;font-size:10px}
+#wind{right:16px;top:16px;padding:10px 14px;display:flex;align-items:center;gap:12px}
+#windArrow{width:44px;height:44px;transition:transform .2s}
+#windSpd{font-size:20px;font-weight:800}
+#wind small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;opacity:.65}
+#players{right:16px;top:98px;padding:8px 10px;min-width:170px}
+.prow{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:9px;font-size:14px}
+.prow.on{background:rgba(255,255,255,.14);font-weight:700}
+.prow i{width:10px;height:10px;border-radius:50%}
+.prow span{flex:1}
+.prow b{font-size:16px}
+#clubs{left:16px;bottom:16px;padding:12px 14px;width:min(360px,calc(100vw - 32px))}
+#clubName{font-size:22px;font-weight:800}
+#clubCarry{font-size:14px;opacity:.85;margin-left:8px}
+#clubLoft{float:right;font-size:13px;opacity:.6;margin-top:6px}
+#whoName{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:800}
+#clubList{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+#clubList button{flex:1 1 auto;min-width:36px;padding:7px 6px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);font-weight:700;font-size:13px;cursor:pointer}
+#clubList button.on{background:var(--g);color:#0b2314;border-color:var(--g)}
+#aimBtns{display:flex;gap:6px;margin-top:9px}
+#aimBtns button{flex:1;padding:8px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);font-weight:700;cursor:pointer}
+#hint{left:50%;bottom:22px;transform:translateX(-50%);padding:10px 18px;font-size:14px;opacity:0;transition:opacity .3s;text-align:center;pointer-events:none;max-width:min(560px,92vw)}
+#hint.on{opacity:1}
+#chargeWrap{left:50%;bottom:90px;transform:translateX(-50%);width:260px;height:12px;border-radius:8px;padding:0;overflow:hidden;opacity:0;transition:opacity .15s}
+#chargeWrap.on{opacity:1}
+#charge{height:100%;width:0;background:linear-gradient(90deg,var(--g),var(--gold))}
+#putInfo{left:50%;top:38%;transform:translateX(-50%);padding:6px 14px;font-size:22px;font-weight:800;opacity:0;transition:opacity .15s;pointer-events:none}
+#putInfo.on{opacity:1}
+#result{right:16px;bottom:16px;padding:14px 18px;min-width:230px;max-width:300px;opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none}
+#result.on{opacity:1;transform:none}
+#result h3{margin:0 0 6px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--g)}
+#result .big{font-size:26px;font-weight:900;color:var(--gold);margin:2px 0 8px}
+#result div:not(.big):not(.note){display:flex;justify-content:space-between;gap:20px;font-size:14px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+#result span{opacity:.7}
+#result .note{font-size:12px;color:#ffb3a8;margin-top:6px}
+#toast{position:fixed;width:max-content;max-width:92vw;left:50%;top:22%;transform:translate(-50%,-10px);font-size:34px;font-weight:900;text-shadow:0 3px 18px rgba(0,0,0,.6);opacity:0;transition:all .3s;pointer-events:none;text-align:center;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:10;background:rgba(5,14,9,.38);backdrop-filter:blur(3px)}
+.ov.on{display:flex}
+.card{background:rgba(12,28,20,.92);border:1px solid var(--line);border-radius:22px;padding:28px 32px;max-width:min(620px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#menu h2{margin:0;font-size:38px;letter-spacing:.02em}
+#menu h2 em{font-style:normal;color:var(--g)}
+#menuSub{margin:6px 0 18px;opacity:.75}
+.pc{display:flex;gap:8px;margin:8px 0 14px}
+.pc button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);font-size:16px;font-weight:800;cursor:pointer}
+.pc button.on{background:var(--g);color:#0b2314}
+#names{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+#names input{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font-size:15px}
+.go{width:100%;padding:15px;border-radius:14px;border:0;background:linear-gradient(135deg,#5be08a,#37c26e);color:#08210f;font-size:18px;font-weight:900;cursor:pointer;letter-spacing:.03em}
+.how{font-size:13px;opacity:.78;line-height:1.55;margin:0 0 16px}
+.how b{color:var(--gold)}
+#loading{background:#0c1a12}
+#loading .card{background:none;border:0;box-shadow:none;text-align:center}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.15);border-top-color:var(--g);margin:0 auto 14px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#score table{border-collapse:collapse;width:100%;font-size:17px}
+#score th,#score td{padding:9px 14px;text-align:center;border-bottom:1px solid var(--line)}
+#score th{font-weight:800;text-align:left}
+#score thead th,#score tr:first-child th{font-size:13px;opacity:.85}
+#score small{display:block;font-size:10px;opacity:.6;font-weight:600}
+#score td.u{color:var(--g);font-weight:800}#score td.o{color:#ff8a7a}
+#score td.tot{font-weight:900;font-size:20px}
+#score td.tot small{display:inline;font-size:12px}
+@media (max-width:760px){#players{top:auto;bottom:230px;right:10px}#hole{left:10px;top:10px;padding:8px 12px}#holeName{font-size:20px}#wind{right:10px;top:10px}#clubs{left:10px;bottom:10px}#result{right:10px;bottom:auto;top:120px;max-width:210px;padding:10px}}
+</style>
+</head>
+<body class="inmenu">
+<canvas id="cv"></canvas>
+<canvas id="fx"></canvas>
+
+<div id="hole" class="panel">
+  <h1 id="whoName">Player</h1>
+  <div class="row"><span id="holeName">Hole 1</span><span id="holePar">Par 4</span><span id="holeYds"></span></div>
+  <div class="stat"><div><span>Strokes</span><b id="strokes">0</b></div><div><span>To pin</span><b id="distPin">–</b></div><div><span>Lie</span><b id="lie" style="font-size:16px;padding-top:5px">–</b></div></div>
+</div>
+<div id="wind" class="panel">
+  <svg id="windArrow" viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.25)"/><path d="M22 7 L30 22 L24 20 L24 36 L20 36 L20 20 L14 22 Z" fill="#7dd3ff" transform="rotate(180 22 22)"/></svg>
+  <div><small>Wind</small><span id="windSpd">0 mph</span></div>
+</div>
+<div id="players" class="panel"></div>
+
+<div id="clubs" class="panel">
+  <div><span id="clubName">Driver</span><span id="clubCarry"></span><span id="clubLoft"></span></div>
+  <div id="clubList"></div>
+  <div id="aimBtns"><button onclick="__golf.setAim(__golf.G.aim-1)">◀ Aim</button><button onclick="__golf.setAim(0)">Reset</button><button onclick="__golf.setAim(__golf.G.aim+1)">Aim ▶</button></div>
+</div>
+<div id="chargeWrap" class="panel"><div id="charge"></div></div>
+<div id="putInfo" class="panel">0 ft</div>
+<div id="result" class="panel"></div>
+<div id="toast"></div>
+<div id="hint" class="panel">Drag <b>down</b> to take the club back, then flick <b>up</b> to swing. Keys: ↑↓ club · ←→ aim · hold Space to swing</div>
+
+<div id="score" class="ov"><div class="card"><table id="scoreTable"></table><button id="scoreBtn" class="go" style="margin-top:16px" onclick="document.getElementById('score').classList.remove('on')">Close</button></div></div>
+
+<div id="menu" class="ov on"><div class="card">
+  <h2>LAZLAB <em>Links</em></h2>
+  <p id="menuSub">Two holes. One or more players. Take turns on the same screen.</p>
+  <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.7">Players</div>
+  <div class="pc" id="pc"><button class="on" data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button></div>
+  <div id="names"></div>
+  <p class="how"><b>Mouse or touch:</b> press, drag <b>down</b> to take the club back (farther = more power), then flick <b>up</b> through the start line. A smooth, unhurried backswing and a quicker downswing gives clean contact. Drift sideways to hook or slice. <b>Keys:</b> ↑ ↓ club, ← → aim, hold Space then release to swing, Tab for the scorecard.</p>
+  <button class="go" id="startBtn">Tee off</button>
+</div></div>
+<div id="loading" class="ov"><div class="card"><div class="spin"></div><div id="loadMsg">Loading…</div></div></div>
+
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module">
+import { createGame } from './js/game.js';
+const $ = (id) => document.getElementById(id);
+let n = 1;
+function names() {
+  const box = $('names'); const old = [...box.querySelectorAll('input')].map(i => i.value);
+  box.innerHTML = ''; for (let i = 0; i < n; i++) { const el = document.createElement('input'); el.placeholder = 'Player ' + (i + 1); el.maxLength = 12; el.value = old[i] || ''; box.appendChild(el); }
+  box.style.display = n > 1 ? 'grid' : 'none';
+}
+names();
+$('pc').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; n = +b.dataset.n; [...$('pc').children].forEach(x => x.classList.toggle('on', x === b)); names(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+const game = createGame();
+game.run();
+$('startBtn').onclick = () => {
+  const list = [...$('names').querySelectorAll('input')].map(i => i.value.trim());
+  game.startRound(Array.from({ length: n }, (_, i) => list[i] || 'Player ' + (i + 1)));
+  setTimeout(() => $('hint').classList.add('on'), 2500); setTimeout(() => $('hint').classList.remove('on'), 14000);
+};
+</script>
+</body>
+</html>
