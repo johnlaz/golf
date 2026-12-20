@@ -35,3 +35,14 @@ Everything funnels into `fireShot({ speedMph, path, face, quality })`. Open the 
 - `quality`: 0..1 contact quality (1 = centre of the face).
 
 Ball speed, launch, spin and curve are derived from those, per club, in `physics.js`.
+
+
+## Camera swing (phone or webcam, no PC needed)
+
+Tap **Camera** (or press `C`) to swing with the device camera instead of the mouse or touch. Tap again to go back. It runs entirely in the page, so it works on a phone.
+
+- **Setup:** prop the phone in landscape facing you (front camera, screen toward you) or cast the game to a TV and use the rear camera (**Flip cam**). Stand so your whole swing is in the preview, with a plain background.
+- **What it tracks:** a bright coloured marker if you tap one in the preview (neon tape or a wristband on your hand or the club head works best), otherwise the moving arm (**No marker** / motion mode). You can swing a bare arm or a plastic club.
+- **Arming:** hold still for a moment until the preview border turns green ("Armed"), then swing. Power comes from swing speed, tempo from backswing:downswing time, and steepness nudges the path.
+- **Calibrate:** tap **Calibrate** and take your hardest swing. That speed becomes 100% power. It is remembered on that device.
+- **Limits:** a single camera sees speed and tempo well but not face angle, so shot shape is only loosely tied to your swing. Higher frame-rate cameras give a better speed read.

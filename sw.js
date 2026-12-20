@@ -1,6 +1,6 @@
 // Offline cache: the whole game is static files, so cache them all and refresh in the background.
-const VERSION = 'links-5';
-const SHELL = ['./', 'index.html', 'manifest.json', 'js/game.js', 'js/physics.js', 'js/course.js', 'js/scene.js', 'js/golfer.js', 'js/sound.js',
+const VERSION = 'links-6';
+const SHELL = ['./', 'index.html', 'manifest.json', 'js/game.js', 'js/physics.js', 'js/course.js', 'js/scene.js', 'js/golfer.js', 'js/sound.js', 'js/camera.js',
   'vendor/three.module.js', 'vendor/three.core.js', 'vendor/Sky.js', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

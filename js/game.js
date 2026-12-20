@@ -4,6 +4,7 @@ import * as P from './physics.js';
 import { HOLES, buildCourse } from './course.js';
 import { createWorld, buildHole, scatterGrass, animateScene, SUN_DIR } from './scene.js';
 import { createGolfer } from './golfer.js';
+import { createCameraInput } from './camera.js';
 import { sfx } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -283,6 +284,7 @@ export function createGame() {
   function onDown(e) {
     sfx.unlock();
     if (G.state !== 'address') return;
+    if (G.inputMode === 'camera') return;
     if (e.target.closest('.panel,button,input')) return;
     G.drag = { x0: e.clientX, y0: e.clientY, t0: performance.now(), peakY: e.clientY, peakX: e.clientX, tPeak: performance.now(), stage: 'back', pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }], back: 0 };
     canvas.setPointerCapture?.(e.pointerId);
@@ -667,11 +669,47 @@ export function createGame() {
     await loadHole(0);
   }
 
+
+  // ---- camera swing input (phone or PC webcam); toggle with the Camera button or the C key
+  G.inputMode = 'mouse';
+  const camPanel = $('cam'), camVideo = $('camVideo'), camDraw = $('camDraw'), camCtx = camDraw.getContext('2d');
+  const camIn = createCameraInput({
+    canReceive: () => G.state === 'address' && !$('menu').classList.contains('on'),
+    onSwing: (s) => { if (G.state === 'address') fireShot(s); },
+    ui: {
+      video: camVideo,
+      status: (m) => { $('camStatus').textContent = m; },
+      show: (on) => { camPanel.classList.toggle('on', on); },
+      mirror: (m) => { $('camView').classList.toggle('mirror', m); },
+      armed: (a) => { camPanel.classList.toggle('armed', a); },
+      calibrated: () => {},
+      marker: (m) => { $('camClear').style.opacity = m ? 1 : 0.5; },
+      draw: (pt, tr) => {
+        camCtx.clearRect(0, 0, 160, 120);
+        camCtx.lineWidth = 2; camCtx.strokeStyle = 'rgba(255,210,63,.85)'; camCtx.beginPath();
+        tr.slice(-40).forEach((p, i) => { const x = p.x * 160, y = p.y * 120; i ? camCtx.lineTo(x, y) : camCtx.moveTo(x, y); }); camCtx.stroke();
+        if (pt) { camCtx.fillStyle = '#4ade80'; camCtx.beginPath(); camCtx.arc(pt.x * 160, pt.y * 120, 4, 0, 7); camCtx.fill(); }
+      },
+    },
+  });
+  async function setInputMode(m) {
+    if (m === 'camera') { if (!(await camIn.start())) return; G.inputMode = 'camera'; }
+    else { camIn.stop(); G.inputMode = 'mouse'; }
+    $('camBtn').classList.toggle('on', G.inputMode === 'camera'); document.body.classList.toggle('cam', G.inputMode === 'camera');
+    toast(G.inputMode === 'camera' ? 'Camera swing on' : 'Mouse / touch swing', '#9be7b0', 1400);
+  }
+  $('camBtn').addEventListener('click', () => setInputMode(G.inputMode === 'camera' ? 'mouse' : 'camera'));
+  $('camCal').addEventListener('click', () => camIn.calibrate());
+  $('camClear').addEventListener('click', () => camIn.clearMarker());
+  $('camFlip').addEventListener('click', () => camIn.flip());
+  $('camView').addEventListener('click', (e) => { const r = e.currentTarget.getBoundingClientRect(); let nx = (e.clientX - r.left) / r.width; if ($('camView').classList.contains('mirror')) nx = 1 - nx; camIn.pickAt(nx, (e.clientY - r.top) / r.height); });
+  addEventListener('keydown', (e) => { if (e.key === 'c' || e.key === 'C') $('camBtn').click(); });
+
   // test / tracker hooks
   const api = {
     G, camera, startRound, loadHole, fireShot, setAim, setClub, run, update, render() { renderer.render(scene, camera); }, club, nextTurn,
     ff(sec, step = 1 / 60) { for (let t = 0; t < sec; t += step) update(step); renderer.render(scene, camera); },
-    swing: fireShot,
+    swing: fireShot, camIn, setInputMode,
   };
   // background fly-over behind the menu
   (async () => { G.course = buildCourse(0); buildHole(W, G.course); G.wind = G.course.winds(); scatterGrass(W, 0, -20, { x: 0, z: -1 }); G.cam.pos.set(25, 16, -30); G.cam.look.set(10, 3, -190); })();
