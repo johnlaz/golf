@@ -692,9 +692,14 @@ export function createGame() {
       mirror: (m) => { $('camView').classList.toggle('mirror', m); },
       armed: (a) => { camPanel.classList.toggle('armed', a); },
       calibrated: () => {},
-      marker: (m) => { $('camClear').style.opacity = m ? 1 : 0.5; },
+      marker: (m) => { $('camClear').style.opacity = m ? 1 : 0.5; $('camClear').textContent = m ? 'Clear marker' : 'No marker'; },
+      light: (name, extra) => {
+        const L = $('camLight'), T = { nomark: ['Set marker (Back button)', 'bad'], mark: ['Marker in ' + extra, 'mark'], lost: ['Marker not visible', 'bad'], busy: ['Too much of that colour', 'bad'], still: ['Hold still…', 'warn'], wait: ['Wait for your turn…', 'warn'], armed: ['ARMED – swing!', 'ok'], calib: ['Hold still, then swing hard', 'ok'], swing: ['Swinging…', 'ok'] }[name];
+        if (!T) return; L.textContent = T[0]; L.className = 'on ' + T[1];
+      },
       draw: (pt, tr) => {
         camCtx.clearRect(0, 0, 160, 120);
+        if (camIn.state.markT > 0 || camIn.state.markTry > 0) { const B = camIn.BOX; camCtx.lineWidth = 2; camCtx.strokeStyle = '#ffd23f'; camCtx.setLineDash([6, 4]); camCtx.strokeRect(B.x0 * 160, B.y0 * 120, (B.x1 - B.x0) * 160, (B.y1 - B.y0) * 120); camCtx.setLineDash([]); }
         camCtx.lineWidth = 2; camCtx.strokeStyle = 'rgba(255,210,63,.85)'; camCtx.beginPath();
         tr.slice(-40).forEach((p, i) => { const x = p.x * 160, y = p.y * 120; i ? camCtx.lineTo(x, y) : camCtx.moveTo(x, y); }); camCtx.stroke();
         if (pt) { camCtx.fillStyle = '#4ade80'; camCtx.beginPath(); camCtx.arc(pt.x * 160, pt.y * 120, 4, 0, 7); camCtx.fill(); }
@@ -704,11 +709,13 @@ export function createGame() {
   async function setInputMode(m) {
     if (m === 'camera') { if (!(await camIn.start())) return; G.inputMode = 'camera'; }
     else { camIn.stop(); G.inputMode = m === 'pad' ? 'pad' : 'mouse'; G.lastMode = G.inputMode; }
+    if (G.inputMode !== 'camera') $('camLight').className = '';
     $('camBtn').classList.toggle('on', G.inputMode === 'camera'); document.body.classList.toggle('cam', G.inputMode === 'camera');
     toast(G.inputMode === 'camera' ? 'Camera swing on' : G.inputMode === 'pad' ? 'Controller swing' : 'Mouse / touch swing', '#9be7b0', 1400);
   }
   $('camBtn').addEventListener('click', () => setInputMode(G.inputMode === 'camera' ? 'mouse' : 'camera'));
   $('camCal').addEventListener('click', () => camIn.calibrate());
+  $('camMark').addEventListener('click', () => camIn.startMarking(5));
   $('camClear').addEventListener('click', () => camIn.clearMarker());
   $('camFlip').addEventListener('click', () => camIn.flip());
   $('camView').addEventListener('click', (e) => { const r = e.currentTarget.getBoundingClientRect(); let nx = (e.clientX - r.left) / r.width; if ($('camView').classList.contains('mirror')) nx = 1 - nx; camIn.pickAt(nx, (e.clientY - r.top) / r.height); });
@@ -754,6 +761,7 @@ export function createGame() {
     if (G.state !== 'address') { padSw = null; return; }
     if (P_.has('X')) { if (G.inputMode === 'camera') setInputMode(G.lastMode || 'mouse'); else $('camBtn').click(); }
     if (P_.has('Y')) { G.putAssist = !G.putAssist; toast('Putt line ' + (G.putAssist ? 'on' : 'off'), '#fff', 900); }
+    if (G.inputMode === 'camera') { if (P_.has('BACK')) camIn.startMarking(5); if (P_.has('LS')) camIn.calibrate(); }
     if (P_.has('B')) setAim(0);
     if (P_.has('UP') || P_.has('LB')) setClub(G.clubIdx - 1);
     if (P_.has('DOWN') || P_.has('RB')) setClub(G.clubIdx + 1);

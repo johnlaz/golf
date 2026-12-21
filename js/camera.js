@@ -14,6 +14,7 @@ export function createCameraInput({ onSwing, canReceive = () => true, ui }) {
     prev: null, tr: [],                 // previous gray frame, trajectory samples
     still: 0, armed: false, swinging: false, lastSwingEnd: 0,
     lastPoint: null, raf: 0, vfc: 0, lastT: 0,
+    markT: 0, markTry: 0, light: '', big: false,   // hands-free marker countdown / retry window, big status light
   };
   try { const o = JSON.parse(localStorage.getItem(STORE) || '{}'); if (o.target) S.target = o.target; if (o.calibPeak) S.calibPeak = o.calibPeak; if (o.facing) S.facing = o.facing; } catch {}
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ target: S.target, calibPeak: S.calibPeak, facing: S.facing })); } catch {} };
@@ -38,7 +39,7 @@ export function createCameraInput({ onSwing, canReceive = () => true, ui }) {
     await S.video.play().catch(() => {});
     S.on = true; S.prev = null; S.tr = []; S.still = 0; S.armed = false; S.swinging = false;
     ui.show(true); ui.mirror(S.facing === 'user'); loop();
-    say(S.target ? 'Hold still to arm, then swing.' : 'Motion mode. Tap your marker in the preview for better tracking.');
+    S.light = ''; say(S.target ? 'Hold still to arm, then swing.' : 'Set a marker: press Back on the controller (or tap Set marker), then hold your glove in the box.');
     return true;
   }
   function stop() {
@@ -80,8 +81,14 @@ export function createCameraInput({ onSwing, canReceive = () => true, ui }) {
 
   function frame(now) {
     if (!S.on || S.video.readyState < 2) return;
-    const t = now / 1000, pt = locate(), dtf = Math.min(0.5, Math.max(0, t - (S.lastT || t))); S.lastT = t;
+    const t = now / 1000, dtf = Math.min(0.5, Math.max(0, t - (S.lastT || t))); S.lastT = t;
+    let pt = locate();
     ui.draw(pt, S.tr);
+    // hands-free marker setting: count down, then lock onto the brightest colour inside the box
+    if (S.markT > 0) { S.markT -= dtf; setLight('mark', Math.max(1, Math.ceil(S.markT)) + ''); say('Hold your glove up inside the box…'); if (S.markT <= 0) { S.markT = 0; S.markTry = 3; } return; }
+    if (S.markTry > 0) { S.markTry -= dtf; setLight('mark', '…'); if (autoMark()) { S.markTry = 0; } else if (S.markTry <= 0) { S.markTry = 0; setLight('nomark'); say("Didn't see a bright colour in the box. Press Back to try again."); } return; }
+    // a colour that fills a big part of the picture is the background, not the marker
+    S.big = false; if (pt && S.target && pt.n > 1500 && !S.swinging) { pt = null; S.big = true; }
     // speed from the last few samples (frame widths per second)
     let sp = 0;
     if (pt) {
@@ -89,13 +96,17 @@ export function createCameraInput({ onSwing, canReceive = () => true, ui }) {
       const k = S.tr.length; if (k >= 3) { let j = k - 2; while (j > 0 && t - S.tr[j].t < 0.07) j--; const a = S.tr[j], b = S.tr[k - 1]; sp = Math.hypot(b.x - a.x, b.y - a.y) / Math.max(b.t - a.t, 1e-3); }
       pt.sp = sp;
     } else if (S.tr.length) { const l = S.tr[S.tr.length - 1]; if (t - l.t > 0.3) { if (S.swinging) endSwing(t); S.tr.length = 0; } }
+    // no marker, or marker not visible: never arm, never swing
+    if (!S.target) { S.still = 0; S.armed = false; ui.armed(false); setLight('nomark'); if (S.swinging) { S.swinging = false; } return; }
+    if (!pt && !S.swinging) { S.still = 0; if (S.armed) { S.armed = false; ui.armed(false); } setLight(S.big ? 'busy' : 'lost'); return; }
     const enough = S.calibPeak * 0.08, quiet = S.calibPeak * 0.04;   // speed that starts a swing / counts as holding still
     if (!S.swinging) {
       if (sp < quiet) { S.still += dtf; } else if (sp < enough) { /* drifting */ } else if (S.still > 0.4 && (t - S.lastSwingEnd) > 0.6) {
-        if (S.calibrating || canReceive()) { S.swinging = true; S.swStart = t; S.swIdx = Math.max(0, S.tr.length - 4); ui.armed(false); say('Swing…'); }
+        if (S.calibrating || canReceive()) { S.swinging = true; S.swStart = t; S.swIdx = Math.max(0, S.tr.length - 4); ui.armed(false); setLight('swing'); say('Swing…'); }
         S.still = 0;
       } else if (sp >= enough) S.still = 0;
       const ready = S.still > 0.4 && (S.calibrating || canReceive());
+      setLight(ready ? (S.calibrating ? 'calib' : 'armed') : (!S.calibrating && !canReceive() ? 'wait' : 'still'));
       if (ready !== S.armed) { S.armed = ready; ui.armed(ready); if (ready) say(S.calibrating ? 'Calibrating: take your hardest swing.' : 'Armed. Swing!'); else if (!S.calibrating && !canReceive()) say('Wait for your turn…'); }
     } else {
       // the swing is over once the marker has been nearly still for 0.4 s (a short pause at the top does not count)
@@ -135,6 +146,29 @@ export function createCameraInput({ onSwing, canReceive = () => true, ui }) {
     return { power, path, face, quality, ratio, peak };
   }
 
+  function setLight(name, extra) { const k = name + (extra || ''); if (k === S.light) return; S.light = k; ui.light && ui.light(name, extra || ''); }
+
+  // find the brightest, most colourful cluster in the box (middle of the picture) and use it as the marker
+  const BOX = { x0: 0.25, x1: 0.75, y0: 0.2, y1: 0.85 };
+  function autoMark() {
+    const x0 = Math.round(BOX.x0 * W), x1 = Math.round(BOX.x1 * W), y0 = Math.round(BOX.y0 * H), y1 = Math.round(BOX.y1 * H);
+    const d = wctx.getImageData(x0, y0, x1 - x0, y1 - y0).data; const n = d.length / 4;
+    const bins = new Float32Array(36), cnt = new Uint16Array(36); let strong = 0;
+    for (let p = 0; p < d.length; p += 4) { const c = rgb2hsv(d[p], d[p + 1], d[p + 2]); if (c.s > 0.55 && c.v > 0.5) { const b = Math.min(35, (c.h / 10) | 0); bins[b] += c.s * c.v; cnt[b]++; strong++; } }
+    let best = -1, bs = 0; for (let b = 0; b < 36; b++) { const s = bins[b] + bins[(b + 35) % 36] + bins[(b + 1) % 36]; if (s > bs) { bs = s; best = b; } }
+    if (best < 0) return false;
+    const total = cnt[best] + cnt[(best + 35) % 36] + cnt[(best + 1) % 36];
+    if (total < 30 || total > n * 0.45) return false;                 // too little, or the whole box is that colour (a wall)
+    const hc = best * 10 + 5; let sh = 0, ss = 0, sv = 0, k = 0, sx = 0, sy = 0;
+    for (let p = 0, i = 0; p < d.length; p += 4, i++) { const c = rgb2hsv(d[p], d[p + 1], d[p + 2]); let dh = Math.abs(c.h - hc); if (dh > 180) dh = 360 - dh; if (dh <= 16 && c.s > 0.55 && c.v > 0.5) { let a = c.h - hc; if (a > 180) a -= 360; if (a < -180) a += 360; sh += a; ss += c.s; sv += c.v; k++; } }
+    if (k < 20) return false;
+    let h = hc + sh / k; if (h < 0) h += 360; if (h >= 360) h -= 360;
+    S.target = { h, s: ss / k, v: sv / k, tol: 16 }; save(); S.tr.length = 0; S.still = 0; S.prev = null;
+    ui.marker(true); say('Marker locked. Step back, hold still to arm, then swing.'); setLight('still');
+    return true;
+  }
+  function startMarking(secs = 5) { if (!S.on) return; S.markT = secs; S.markTry = 0; S.swinging = false; S.tr.length = 0; S.armed = false; ui.armed(false); setLight('mark', secs + ''); }
+
   // tap on the preview: use the colour under the finger as the marker
   function pickAt(nx, ny) {
     if (!S.on) return;
@@ -143,10 +177,10 @@ export function createCameraInput({ onSwing, canReceive = () => true, ui }) {
     let r = 0, g = 0, b = 0, k = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; k++; }
     const c = rgb2hsv(r / k, g / k, b / k);
     if (c.s < 0.28 || c.v < 0.25) { say('That spot is too dull or grey. Use a bright sticker or tape.'); return; }
-    S.target = { h: c.h, s: c.s, v: c.v, tol: 16 }; save(); S.tr.length = 0; say('Marker set. Hold still to arm, then swing.'); ui.marker(true);
+    S.target = { h: c.h, s: c.s, v: c.v, tol: 16 }; save(); S.tr.length = 0; S.markT = 0; S.markTry = 0; say('Marker set. Hold still to arm, then swing.'); ui.marker(true);
   }
-  function clearMarker() { S.target = null; S.prev = null; S.tr.length = 0; save(); ui.marker(false); say('Motion mode.'); }
-  function calibrate() { if (!S.on) return; S.calibrating = true; S.tr.length = 0; say('Calibrating: hold still, then take your hardest swing.'); }
+  function clearMarker() { S.target = null; S.prev = null; S.tr.length = 0; save(); ui.marker(false); say('Marker cleared. Set a new one to swing.'); }
+  function calibrate() { if (!S.on) return; if (!S.target) { say('Set a marker first.'); return; } S.calibrating = true; S.tr.length = 0; say('Calibrating: hold still, then take your hardest swing.'); }
 
-  return { start, stop, flip, pickAt, clearMarker, calibrate, state: S, analyse, get on() { return S.on; }, get hasMarker() { return !!S.target; } };
+  return { start, stop, flip, pickAt, clearMarker, calibrate, startMarking, BOX, state: S, analyse, get on() { return S.on; }, get hasMarker() { return !!S.target; } };
 }

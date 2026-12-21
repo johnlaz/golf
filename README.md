@@ -64,3 +64,7 @@ Pair the controller with the phone, open Laz Links, press any button (Chrome onl
 | Start | Scorecard (A / B / Start closes it) |
 
 The controller rumbles on each shot where the browser supports it.
+
+### Camera: hands-free marker (v2.3)
+
+The camera only swings when a colour marker is locked (a neon glove or taped club works best). Prop the phone, then press **Back** on the controller (or tap **Set marker**): a 5 s countdown runs, you hold the glove up inside the yellow box, and the brightest colour in the box becomes the marker. The big light at the top shows the state: red = set marker / marker not visible, yellow = hold still, green = ARMED. **Left-stick click** calibrates (hold still, then swing as hard as you normally do).

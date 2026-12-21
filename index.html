@@ -45,6 +45,14 @@ body.inmenu .panel{display:none}
 #clubList{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
 #clubList button{flex:1 1 auto;min-width:36px;padding:7px 6px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);font-weight:700;font-size:13px;cursor:pointer}
 #clubList button.on{background:var(--g);color:#0b2314;border-color:var(--g)}
+#camLight{display:none;position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:6;padding:10px 20px;border-radius:999px;font-weight:900;font-size:17px;letter-spacing:.3px;white-space:nowrap;pointer-events:none;border:2px solid rgba(255,255,255,.25);background:rgba(20,24,30,.88);text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#camLight.on{display:block}
+#camLight.ok{background:#1f9d55;border-color:#7dffb0;box-shadow:0 0 24px rgba(80,230,140,.7)}
+#camLight.warn{background:#a37a00;border-color:#ffd23f}
+#camLight.bad{background:#a32c2c;border-color:#ff8a8a}
+#camLight.mark{background:#1d5fa3;border-color:#8ac4ff;font-size:24px}
+@media (max-width:760px){#camLight{top:92px;font-size:15px;padding:8px 16px}}
+@media (max-width:560px){#camLight{top:auto;bottom:188px}}
 #camBtn.on{background:var(--g)!important;color:#0b2314!important;border-color:var(--g)!important}
 #cam{display:none;right:16px;bottom:16px;width:196px;padding:8px}
 #cam.on{display:block}
@@ -129,7 +137,8 @@ body.inmenu .panel{display:none}
   <div id="clubList"></div>
   <div id="aimBtns"><button onclick="__golf.setAim(__golf.G.aim-1)">◀ Aim</button><button onclick="__golf.setAim(0)">Reset</button><button onclick="__golf.setAim(__golf.G.aim+1)">Aim ▶</button><button id="camBtn" title="Swing with the camera (C)">Camera</button></div>
 </div>
-<div id="cam" class="panel"><div id="camView"><video id="camVideo" playsinline muted></video><canvas id="camDraw" width="160" height="120"></canvas></div><div id="camStatus">Starting camera…</div><div id="camRow"><button id="camCal">Calibrate</button><button id="camClear">No marker</button><button id="camFlip">Flip cam</button></div></div>
+<div id="camLight"></div>
+<div id="cam" class="panel"><div id="camView"><video id="camVideo" playsinline muted></video><canvas id="camDraw" width="160" height="120"></canvas></div><div id="camStatus">Starting camera…</div><div id="camRow"><button id="camMark">Set marker</button><button id="camCal">Calibrate</button><button id="camClear">No marker</button><button id="camFlip">Flip cam</button></div></div>
 <div id="chargeWrap" class="panel"><div id="charge"></div></div>
 <div id="putInfo" class="panel">0 ft</div>
 <div id="result" class="panel"></div>
@@ -150,7 +159,7 @@ body.inmenu .panel{display:none}
   <div id="padLine" style="font-size:12px;opacity:.6;margin:-6px 0 12px">Controller: press any button to connect</div>
   <div class="pc" id="hc"><button data-h="3">3 holes</button><button data-h="6">6 holes</button><button class="on" data-h="9">9 holes</button></div>
   <button class="go" id="startBtn">Tee off</button>
-  <div style="text-align:center;font-size:11px;opacity:.45;margin-top:10px">v2.2 · 9 holes · camera + controller</div>
+  <div style="text-align:center;font-size:11px;opacity:.45;margin-top:10px">v2.3 · 9 holes · camera + controller</div>
 </div></div>
 <div id="loading" class="ov"><div class="card"><div class="spin"></div><div id="loadMsg">Loading…</div></div></div>
 
