@@ -51,8 +51,6 @@ body.inmenu .panel{display:none}
 #camLight.warn{background:#a37a00;border-color:#ffd23f}
 #camLight.bad{background:#a32c2c;border-color:#ff8a8a}
 #camLight.mark{background:#1d5fa3;border-color:#8ac4ff;font-size:24px}
-@media (max-width:760px){#camLight{top:92px;font-size:15px;padding:8px 16px}}
-@media (max-width:560px){#camLight{top:auto;bottom:188px}}
 #camMin,#camHud{position:absolute;top:4px;z-index:3;padding:3px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.55);color:#fff;font-weight:800;font-size:11px;cursor:pointer}
 #camMin{right:4px}#camHud{left:4px}
 #cam.min #camStatus,#cam.min #camRow{display:none}
@@ -70,8 +68,6 @@ body.hudmin #cam.min{width:130px}
 #camStatus{font-size:12px;line-height:1.35;margin:7px 2px 6px;min-height:32px;opacity:.95}
 #camRow{display:flex;flex-wrap:wrap;gap:5px}
 #camRow button{flex:1 1 auto;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);font-weight:700;font-size:11px;cursor:pointer}
-@media (max-width:560px){#cam{top:176px;bottom:auto;width:150px}}
-@media (max-height:460px) and (min-width:561px){#cam{width:170px}#camStatus{min-height:0;margin:5px 2px}body.cam #players{top:16px;right:190px;bottom:auto}}
 #padLine.on{color:var(--g);opacity:1!important}
 .padfocus{outline:3px solid #ffd23f;outline-offset:2px}
 #aimBtns{display:flex;gap:6px;margin-top:9px}
@@ -119,8 +115,57 @@ body.hudmin #cam.min{width:130px}
 #score td.u{color:var(--g);font-weight:800}#score td.o{color:#ff8a7a}
 #score td.tot{font-weight:900;font-size:20px}
 #score td.tot small{display:inline;font-size:12px}
-@media (max-width:760px){#players{top:auto;bottom:230px;right:10px}#hole{left:10px;top:10px;padding:8px 12px}#holeName{font-size:20px}#wind{right:10px;top:10px}#clubs{left:10px;bottom:10px}#result{right:10px;bottom:auto;top:120px;max-width:210px;padding:10px}}
-@media (max-width:560px){#putInfo{font-size:15px;top:30%}#score .card{padding:16px 10px}#score table{font-size:13px}#score th,#score td{padding:7px 3px}#score td:first-child{text-align:left;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:4px}#score small{font-size:8px}#score td.tot{font-size:15px}#hole{right:10px;min-width:0}#hole .stat{gap:14px}#wind{left:10px;right:auto;top:118px;padding:5px 12px;gap:8px}#windArrow{width:28px;height:28px}#windSpd{font-size:16px}#wind small{display:inline;margin-right:6px}#result{top:172px!important}}
+@media (max-width:560px){#score .card{padding:16px 10px}#score table{font-size:13px}#score th,#score td{padding:7px 3px}#score td:first-child{text-align:left;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:4px}#score small{font-size:8px}#score td.tot{font-size:15px}}
+/* ---- view controls + responsive layouts (phone portrait / phone landscape) ---- */
+#viewBar{position:fixed;z-index:7;display:flex;gap:6px}
+#viewBar button{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:rgba(10,22,16,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--ink);font-weight:800;font-size:13px;cursor:pointer;padding:0}
+#viewBar button.on{background:var(--g);color:#0b2314;border-color:var(--g)}
+body.inmenu #viewBar{display:none}
+@media (min-width:761px) and (min-height:461px){#viewBar{top:16px;left:50%;transform:translateX(-50%)}}
+@media (max-width:760px),(max-height:460px){body.solo #players{display:none}#hint{display:none}.w{display:none}#viewBar button{width:34px;height:34px}}
+@media (max-height:460px) and (orientation:landscape){
+ #viewBar{top:8px;left:50%;transform:translateX(-50%)}
+ #hole{left:8px;top:8px;padding:6px 10px;min-width:0}
+ #hole h1{font-size:10px}#hole .row{margin-top:1px;gap:8px}
+ #holeName{font-size:17px}#holePar,#holeYds{font-size:12px}
+ #hole .stat{margin-top:4px;gap:12px;font-size:10px}#hole .stat b{font-size:15px}#lie{font-size:13px!important;padding-top:2px!important}
+ #wind{right:8px;top:8px;padding:4px 10px;gap:8px}#windArrow{width:28px;height:28px}#windSpd{font-size:15px}#wind small{display:none}
+ #players{left:50%;right:auto;top:50px;transform:translateX(-50%);min-width:0;padding:3px 5px;display:flex;gap:4px}
+ .prow{padding:3px 8px;font-size:12px}.prow b{font-size:13px}
+ #clubs{left:8px;right:8px;bottom:8px;width:auto;padding:6px 8px;display:flex;align-items:center;gap:8px}
+ #clubs>div:first-child{flex:0 0 auto;min-width:92px;line-height:1.15}
+ #clubName{font-size:16px;display:block}#clubCarry{font-size:11px;margin:0;display:block}#clubLoft{display:none}
+ #clubList{flex:1 1 auto;flex-wrap:nowrap;margin:0;gap:3px}
+ #clubList button{min-width:0;padding:8px 0;font-size:12px;border-radius:8px}
+ #aimBtns{margin:0;gap:4px;flex:0 0 auto}#aimBtns button{flex:none;padding:8px 9px;font-size:12px;border-radius:8px}
+ #cam{right:8px;top:48px;bottom:auto;width:136px;padding:5px}
+ #camStatus{font-size:11px;min-height:0;margin:4px 2px}#camRow button{padding:5px 6px;font-size:10px}
+ #camLight{top:50px;font-size:14px;padding:6px 14px}body:not(.solo) #camLight{top:84px}
+ #result{right:auto;left:8px;top:84px;bottom:auto;max-width:190px;min-width:0;padding:8px 10px}
+ #result .big{font-size:20px}#result div:not(.big):not(.note){font-size:12px;gap:10px}
+ #chargeWrap{bottom:70px;width:200px}
+ #putInfo{font-size:15px;top:28%}
+ body.hudmin #cam.min{width:110px}
+}
+@media (max-width:560px) and (orientation:portrait){
+ #viewBar{top:118px;right:8px}
+ #hole{left:8px;top:8px;right:84px;padding:8px 10px;min-width:0}
+ #holeName{font-size:20px}#holePar,#holeYds{font-size:13px}
+ #hole .stat{margin-top:5px;gap:10px}#hole .stat b{font-size:18px}#lie{font-size:13px!important;padding-top:4px!important}
+ #wind{right:8px;top:8px;padding:6px 8px;flex-direction:column;gap:2px;width:68px;justify-content:center}
+ #windArrow{width:30px;height:30px}#windSpd{font-size:13px}#wind small{display:none}
+ #players{left:8px;right:auto;top:118px;bottom:auto;min-width:0;display:flex;gap:4px;padding:4px 6px}
+ .prow{padding:4px 8px;font-size:12px}
+ #clubs{left:8px;right:8px;bottom:8px;width:auto;padding:8px 10px}
+ #clubName{font-size:18px}#clubCarry{font-size:12px}
+ #clubList{gap:4px;margin-top:6px}#clubList button{padding:7px 0;font-size:12px;min-width:34px}
+ #aimBtns{margin-top:6px}#aimBtns button{padding:7px 4px;font-size:12px}
+ #cam{top:162px;right:8px;bottom:auto;width:136px;padding:5px}
+ #camLight{top:auto;bottom:186px;font-size:15px;padding:7px 16px}
+ #result{top:auto;bottom:186px;right:8px;left:auto;max-width:200px;min-width:0;padding:10px}
+ #chargeWrap{bottom:166px}
+ #putInfo{font-size:15px;top:30%}
+}
 </style>
 </head>
 <body class="inmenu">
@@ -137,11 +182,12 @@ body.hudmin #cam.min{width:130px}
   <div><small>Wind</small><span id="windSpd">0 mph</span></div>
 </div>
 <div id="players" class="panel"></div>
+<div id="viewBar"><button id="vbHud" title="Hide / show the club and player panels">HUD</button><button id="vbFs" title="Fullscreen">⛶</button><button id="vbRot" title="Rotate screen (fullscreen)">⟳</button></div>
 
 <div id="clubs" class="panel">
   <div><span id="clubName">Driver</span><span id="clubCarry"></span><span id="clubLoft"></span></div>
   <div id="clubList"></div>
-  <div id="aimBtns"><button onclick="__golf.setAim(__golf.G.aim-1)">◀ Aim</button><button onclick="__golf.setAim(0)">Reset</button><button onclick="__golf.setAim(__golf.G.aim+1)">Aim ▶</button><button id="camBtn" title="Swing with the camera (C)">Camera</button></div>
+  <div id="aimBtns"><button onclick="__golf.setAim(__golf.G.aim-1)">◀<span class="w"> Aim</span></button><button onclick="__golf.setAim(0)">Reset</button><button onclick="__golf.setAim(__golf.G.aim+1)"><span class="w">Aim </span>▶</button><button id="camBtn" title="Swing with the camera (C)">Camera</button></div>
 </div>
 <div id="camLight"></div>
 <div id="cam" class="panel"><div id="camView"><button id="camMin" title="Shrink camera panel">▾</button><button id="camHud" title="Hide club and player panels">HUD</button><video id="camVideo" playsinline muted></video><canvas id="camDraw" width="160" height="120"></canvas></div><div id="camStatus">Starting camera…</div><div id="camRow"><button id="camMark">Set marker</button><button id="camCal">Calibrate</button><button id="camClear">No marker</button><button id="camFlip">Flip cam</button></div></div>
@@ -165,7 +211,7 @@ body.hudmin #cam.min{width:130px}
   <div id="padLine" style="font-size:12px;opacity:.6;margin:-6px 0 12px">Controller: press any button to connect</div>
   <div class="pc" id="hc"><button data-h="3">3 holes</button><button data-h="6">6 holes</button><button class="on" data-h="9">9 holes</button></div>
   <button class="go" id="startBtn">Tee off</button>
-  <div style="text-align:center;font-size:11px;opacity:.45;margin-top:10px">v2.4 · 9 holes · camera + controller</div>
+  <div style="text-align:center;font-size:11px;opacity:.45;margin-top:10px">v2.5 · 9 holes · camera + controller</div>
 </div></div>
 <div id="loading" class="ov"><div class="card"><div class="spin"></div><div id="loadMsg">Loading…</div></div></div>
 

@@ -261,6 +261,7 @@ export function createGame() {
       P.CLUBS.forEach((c, i) => { const b = document.createElement('button'); b.textContent = c.short; b.onclick = () => setClub(i); b.dataset.i = i; list.appendChild(b); });
     }
     [...list.children].forEach((b, i) => b.classList.toggle('on', i === G.clubIdx));
+    document.body.classList.toggle('solo', G.players.length < 2);
     const pl = $('players'); pl.innerHTML = '';
     G.players.forEach((q, k) => {
       const r = document.createElement('div'); r.className = 'prow' + (k === G.cur ? ' on' : '');
@@ -715,11 +716,24 @@ export function createGame() {
   }
   $('camBtn').addEventListener('click', () => setInputMode(G.inputMode === 'camera' ? 'mouse' : 'camera'));
   // compact camera view: shrink the camera card and hide the club/player panels so the swing is easy to judge
-  const HUDK = 'lazlinks.hud.v1'; let hudSt = { min: false, hud: false }; try { hudSt = { ...hudSt, ...JSON.parse(localStorage.getItem(HUDK) || '{}') }; } catch {}
-  const applyHud = () => { $('cam').classList.toggle('min', hudSt.min); $('camMin').textContent = hudSt.min ? '▴' : '▾'; document.body.classList.toggle('hudmin', hudSt.hud); try { localStorage.setItem(HUDK, JSON.stringify(hudSt)); } catch {} };
+  const HUDK = 'lazlinks.hud.v1'; let hudSt = { min: matchMedia('(max-width:760px),(max-height:460px)').matches, hud: false }; try { hudSt = { ...hudSt, ...JSON.parse(localStorage.getItem(HUDK) || '{}') }; } catch {}
+  const applyHud = () => { $('vbHud').classList.toggle('on', hudSt.hud); $('cam').classList.toggle('min', hudSt.min); $('camMin').textContent = hudSt.min ? '▴' : '▾'; document.body.classList.toggle('hudmin', hudSt.hud); try { localStorage.setItem(HUDK, JSON.stringify(hudSt)); } catch {} };
   const stop_ = (f) => (e) => { e.stopPropagation(); f(); };
   $('camMin').addEventListener('click', stop_(() => { hudSt.min = !hudSt.min; applyHud(); }));
   $('camHud').addEventListener('click', stop_(() => { hudSt.hud = !hudSt.hud; applyHud(); }));
+  $('vbHud').addEventListener('click', () => { hudSt.hud = !hudSt.hud; applyHud(); });
+  // fullscreen / rotate: a browser tab follows the phone's rotation; locking the orientation needs fullscreen (or the installed app)
+  const goFs = async () => { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} };
+  const curLandscape = () => (screen.orientation && screen.orientation.type ? screen.orientation.type.startsWith('landscape') : innerWidth > innerHeight);
+  $('vbFs').addEventListener('click', async () => {
+    if (document.fullscreenElement) { try { screen.orientation.unlock(); } catch {} try { await document.exitFullscreen(); } catch {} return; }
+    await goFs(); try { await screen.orientation.lock(curLandscape() ? 'landscape' : 'portrait'); } catch {}
+  });
+  $('vbRot').addEventListener('click', async () => {
+    await goFs();
+    try { await screen.orientation.lock(curLandscape() ? 'portrait' : 'landscape'); }
+    catch { toast('Just turn your phone', '#fff', 1500); }
+  });
   applyHud();
   $('camCal').addEventListener('click', () => camIn.calibrate());
   $('camMark').addEventListener('click', () => camIn.startMarking(5));
