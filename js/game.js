@@ -831,9 +831,18 @@ export function createGame() {
     else { camIn.stop(); G.inputMode = m === 'pad' ? 'pad' : 'mouse'; G.lastMode = G.inputMode; }
     if (G.inputMode !== 'camera') $('camLight').className = '';
     $('camBtn').classList.toggle('on', G.inputMode === 'camera'); document.body.classList.toggle('cam', G.inputMode === 'camera');
+    updateModeBtn();
     toast(G.inputMode === 'camera' ? 'Camera swing on' : G.inputMode === 'pad' ? 'Controller swing' : 'Mouse / touch swing', '#9be7b0', 1400);
   }
-  $('camBtn').addEventListener('click', () => setInputMode(G.inputMode === 'camera' ? 'mouse' : 'camera'));
+  const MODE_LBL = { mouse: 'Touch', camera: 'Camera', pad: 'Controller' };
+  function updateModeBtn() { const b = $('camBtn'); if (b) { b.innerHTML = '<span class="w">Swing: </span>' + MODE_LBL[G.inputMode || 'mouse']; b.title = 'Tap to change how you swing (C)'; } }
+  // tap cycles Touch -> Camera -> Controller (only when a pad is connected) -> Touch
+  $('camBtn').addEventListener('click', () => {
+    const order = ['mouse', 'camera'].concat(padWas ? ['pad'] : []);
+    const i = order.indexOf(G.inputMode || 'mouse');
+    setInputMode(order[(i + 1) % order.length]);
+  });
+  updateModeBtn();
   // compact camera view: shrink the camera card and hide the club/player panels so the swing is easy to judge
   const HUDK = 'lazlinks.hud.v1'; let hudSt = { min: matchMedia('(max-width:760px),(max-height:460px)').matches, hud: false }; try { hudSt = { ...hudSt, ...JSON.parse(localStorage.getItem(HUDK) || '{}') }; } catch {}
   const applyHud = () => { $('vbHud').classList.toggle('on', hudSt.hud); $('cam').classList.toggle('min', hudSt.min); $('camMin').textContent = hudSt.min ? '▴' : '▾'; document.body.classList.toggle('hudmin', hudSt.hud); try { localStorage.setItem(HUDK, JSON.stringify(hudSt)); } catch {} };
@@ -900,7 +909,7 @@ export function createGame() {
     }
     if (P_.has('START') && G.state !== 'holeEnd') { $('score').classList.add('on'); renderScorecard(); return; }
     if (G.state !== 'address') { padSw = null; return; }
-    if (P_.has('X')) { if (G.inputMode === 'camera') setInputMode(G.lastMode || 'mouse'); else $('camBtn').click(); }
+    if (P_.has('X')) { if (G.inputMode === 'camera') setInputMode(G.lastMode || 'mouse'); else setInputMode('camera'); }
     if (P_.has('Y')) { G.putAssist = !G.putAssist; toast('Putt line ' + (G.putAssist ? 'on' : 'off'), '#fff', 900); }
     if (P_.has('BACK') && G.inputMode !== 'camera' && document.body.classList.contains('candrop')) $('dropBtn').click();
     if (G.inputMode === 'camera') { if (P_.has('BACK')) camIn.startMarking(5); if (P_.has('LS')) camIn.calibrate(); if (P_.has('RS')) $('camHud').click(); }
