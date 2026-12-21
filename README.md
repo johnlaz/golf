@@ -68,3 +68,5 @@ The controller rumbles on each shot where the browser supports it.
 ### Camera: hands-free marker (v2.3)
 
 The camera only swings when a colour marker is locked (a neon glove or taped club works best). Prop the phone, then press **Back** on the controller (or tap **Set marker**): a 5 s countdown runs, you hold the glove up inside the yellow box, and the brightest colour in the box becomes the marker. The big light at the top shows the state: red = set marker / marker not visible, yellow = hold still, green = ARMED. **Left-stick click** calibrates (hold still, then swing as hard as you normally do).
+
+**Compact view (v2.4):** in camera mode, `▾` shrinks the camera card to just the preview, and `HUD` (or a right-stick click) hides the club and player panels. The app can now rotate to portrait as well as landscape (reinstall the PWA if your install is still locked to landscape).

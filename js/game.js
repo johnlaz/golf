@@ -714,6 +714,13 @@ export function createGame() {
     toast(G.inputMode === 'camera' ? 'Camera swing on' : G.inputMode === 'pad' ? 'Controller swing' : 'Mouse / touch swing', '#9be7b0', 1400);
   }
   $('camBtn').addEventListener('click', () => setInputMode(G.inputMode === 'camera' ? 'mouse' : 'camera'));
+  // compact camera view: shrink the camera card and hide the club/player panels so the swing is easy to judge
+  const HUDK = 'lazlinks.hud.v1'; let hudSt = { min: false, hud: false }; try { hudSt = { ...hudSt, ...JSON.parse(localStorage.getItem(HUDK) || '{}') }; } catch {}
+  const applyHud = () => { $('cam').classList.toggle('min', hudSt.min); $('camMin').textContent = hudSt.min ? '▴' : '▾'; document.body.classList.toggle('hudmin', hudSt.hud); try { localStorage.setItem(HUDK, JSON.stringify(hudSt)); } catch {} };
+  const stop_ = (f) => (e) => { e.stopPropagation(); f(); };
+  $('camMin').addEventListener('click', stop_(() => { hudSt.min = !hudSt.min; applyHud(); }));
+  $('camHud').addEventListener('click', stop_(() => { hudSt.hud = !hudSt.hud; applyHud(); }));
+  applyHud();
   $('camCal').addEventListener('click', () => camIn.calibrate());
   $('camMark').addEventListener('click', () => camIn.startMarking(5));
   $('camClear').addEventListener('click', () => camIn.clearMarker());
@@ -761,7 +768,7 @@ export function createGame() {
     if (G.state !== 'address') { padSw = null; return; }
     if (P_.has('X')) { if (G.inputMode === 'camera') setInputMode(G.lastMode || 'mouse'); else $('camBtn').click(); }
     if (P_.has('Y')) { G.putAssist = !G.putAssist; toast('Putt line ' + (G.putAssist ? 'on' : 'off'), '#fff', 900); }
-    if (G.inputMode === 'camera') { if (P_.has('BACK')) camIn.startMarking(5); if (P_.has('LS')) camIn.calibrate(); }
+    if (G.inputMode === 'camera') { if (P_.has('BACK')) camIn.startMarking(5); if (P_.has('LS')) camIn.calibrate(); if (P_.has('RS')) $('camHud').click(); }
     if (P_.has('B')) setAim(0);
     if (P_.has('UP') || P_.has('LB')) setClub(G.clubIdx - 1);
     if (P_.has('DOWN') || P_.has('RB')) setClub(G.clubIdx + 1);
