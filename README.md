@@ -74,3 +74,7 @@ The camera only swings when a colour marker is locked (a neon glove or taped clu
 **Layouts (v2.5):** separate compact layouts for phone portrait and phone landscape (clubs become a single bottom strip in landscape; single-player hides the player list). The `HUD / ⛶ / ⟳` buttons at the top (landscape: centre, portrait: under the wind) hide the club panel, go fullscreen, and rotate (rotation lock needs fullscreen or the installed app).
 
 **Pin and map (v2.6):** the flag is bigger and brighter, grows with distance, and a thin orange beacon marks the pin from far away. **MAP** (or `M`, or the right trigger on a controller) switches to a bird's-eye view of the hole from your ball to the pin, with a white dot on the ball and a red dot on the pin. Aim and club still work in the map view; tap MAP again, press A / Space, or take any shot to go back.
+
+**Stuck in the trees (v2.7):** trees between the camera and your ball (and around the camera) are hidden, so you can see your ball and the real trees in front of it. A yellow **Unplayable lie (+1)** button appears when your ball is next to a tree (tap twice, or Back on a controller): +1 stroke and the ball is dropped at the nearest clear spot. The aim buttons repeat when held (accelerating), the aim range is now ±120°, an "Aim: N° left/right" chip shows while you aim, and the MAP view draws a gold line along your aim for the club's carry distance.
+
+Fixed: opening the scorecard mid-hole (Tab / controller Start) and pressing Close used to jump to the next hole after the first hole was done.

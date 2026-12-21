@@ -113,7 +113,7 @@ export function createGame() {
     snapCamera();
     placeGolfer();
     scatterGrass(W, p.ball.x, p.ball.z, heading());
-    refreshHud(); updateAim();
+    refreshHud(); updateAim(); updateDropBtn();
     if (G.players.length > 1) toast(`${p.name}'s turn`, p.color, 1400);
   }
 
@@ -228,7 +228,7 @@ export function createGame() {
     const el = $('putInfo'); el.textContent = ft(dist).toFixed(0) + ' ft · ' + slope + ' · ' + (inch < 2 ? 'straight' : (lat > 0 ? 'breaks left→right ' : 'breaks right→left ') + Math.round(inch) + ' in');
     el.classList.add('on');
   }
-  function setAim(a) { G.aim = clamp(a, -40, 40); const p = curPlayer(); placeGolfer(); updateAim(); }
+  function setAim(a) { G.aim = clamp(a, -120, 120); const p = curPlayer(); placeGolfer(); updateAim(); showAimChip(); }
   function setClub(i) {
     if (G.state !== 'address') return;
     G.clubIdx = clamp(i, 0, P.CLUBS.length - 1); golfer.setClub(club()); placeGolfer(); updateAim(); sfx.tick();
@@ -346,7 +346,7 @@ export function createGame() {
   addEventListener('keydown', (e) => {
     if (G.state === 'menu') return;
     const k = e.key;
-    if (k === 'Tab') { e.preventDefault(); $('score').classList.toggle('on'); renderScorecard(); return; }
+    if (k === 'Tab') { e.preventDefault(); if (G.state === 'holeEnd') return; $('score').classList.toggle('on'); renderScorecard(); return; }
     if (G.state !== 'address') return;
     if (k === 'ArrowUp' || k === 'w') setClub(G.clubIdx - 1);
     else if (k === 'ArrowDown' || k === 's') setClub(G.clubIdx + 1);
@@ -542,6 +542,8 @@ export function createGame() {
 
   function renderScorecard(final) {
     const t = $('scoreTable'); if (!G.course) return;
+    // opened mid-hole (Tab / Start): the button must only close it, never skip to the next hole
+    if (!final && G.state !== 'holeEnd') { $('scoreBtn').textContent = 'Close'; $('scoreBtn').onclick = () => $('score').classList.remove('on'); }
     const HL = HOLES.slice(0, G.nHoles || HOLES.length);
     let h = '<tr><th></th>' + HL.map((H, i) => `<th>${i + 1}<small>Par ${H.par}</small></th>`).join('') + '<th>Total</th></tr>';
     for (const p of G.players) {
@@ -567,6 +569,60 @@ export function createGame() {
     return { pos: tmpV.set(px, py, pz), look: tmpL.set(lx, Math.max(c.height(lx, lz), by) + (cl.putter ? 0.1 : 3.5), lz) };
   }
 
+  // ---- aim readout, long-press aim buttons, bird's-eye aim line
+  let aimChipT = 0;
+  function showAimChip() {
+    if (!G.course || G.state !== 'address') return;
+    const a = Math.round(G.aim), el = $('aimChip');
+    el.textContent = a === 0 ? 'Aim: straight at target' : `Aim: ${Math.abs(a)}° ${a > 0 ? 'right' : 'left'}`;
+    el.classList.add('on'); clearTimeout(aimChipT); if (!G.bird) aimChipT = setTimeout(() => el.classList.remove('on'), 1400);
+  }
+  function holdRepeat(el, dir) {
+    let t0 = 0, to = 0, iv = 0;
+    const stop = () => { clearTimeout(to); clearInterval(iv); };
+    const step = () => { const held = (performance.now() - t0) / 1000; setAim(G.aim + dir * (held < 1 ? 1 : held < 2 ? 2 : held < 3.5 ? 3 : 5)); };
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); stop(); t0 = performance.now(); setAim(G.aim + dir); to = setTimeout(() => { iv = setInterval(step, 70); }, 380); });
+    ['pointerup', 'pointercancel', 'pointerleave', 'blur'].forEach(ev => el.addEventListener(ev, stop));
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  holdRepeat($('aimL'), -1); holdRepeat($('aimR'), 1);
+  const aimGeoM = new THREE.PlaneGeometry(1, 1); aimGeoM.translate(0, 0.5, 0); aimGeoM.rotateX(-Math.PI / 2);
+  const birdAim = new THREE.Mesh(aimGeoM, new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.9, depthTest: false, fog: false, side: THREE.DoubleSide })); birdAim.visible = false; birdAim.renderOrder = 18; scene.add(birdAim);
+  const birdAimEnd = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xffd23f, transparent: true, depthTest: false, fog: false })); birdAimEnd.visible = false; birdAimEnd.renderOrder = 18; scene.add(birdAimEnd);
+
+  // ---- unplayable lie: +1 stroke and drop to the nearest clear spot (so nobody is ever stuck in the trees)
+  const treeBlock = (t) => t.r * (t.kind === 0 ? 0.5 : 0.95);
+  function nearTree(x, z, extra) { const c = G.course; let best = false; for (const t of c.trees) { const dx = t.x - x, dz = t.z - z; if (Math.abs(dx) > 14 || Math.abs(dz) > 14) continue; if (Math.hypot(dx, dz) < Math.max(extra.min, treeBlock(t) * extra.k)) { best = true; break; } } return best; }
+  function updateDropBtn() {
+    const p = curPlayer(), ok = !!(G.course && p && G.state === 'address' && !p.holed && p.lie !== 'green' && nearTree(p.ball.x, p.ball.z, { min: 3.2, k: 0.9 }));
+    document.body.classList.toggle('candrop', ok); G.dropArm = 0; $('dropBtn').textContent = 'Unplayable lie (+1)';
+  }
+  function dropBall() {
+    const c = G.course, p = curPlayer(); if (!c || !p || G.state !== 'address') return;
+    const pin = c.H.pin, d0 = Math.hypot(p.ball.x - pin.x, p.ball.z - pin.z); let spot = null;
+    outer: for (let r = 3; r <= 70; r += 2.5) {
+      let best = null, bd = 1e9;
+      for (let k = 0; k < 36; k++) {
+        const a = k / 36 * Math.PI * 2, x = p.ball.x + Math.sin(a) * r, z = p.ball.z - Math.cos(a) * r, sf = c.surface(x, z);
+        if (sf !== 'fairway' && sf !== 'rough' && sf !== 'fringe') continue;
+        const dp = Math.hypot(x - pin.x, z - pin.z); if (dp > d0 + 6) continue;
+        if (nearTree(x, z, { min: 3.8, k: 1.05 })) continue;
+        if (dp < bd) { bd = dp; best = { x, z }; }
+      }
+      if (best) { spot = best; break outer; }
+    }
+    const back = !spot; if (back) spot = { ...(G.shotStart || { x: c.H.tee.x, z: c.H.tee.z }) };
+    p.pen++; p.ball = spot; p.lie = c.surface(spot.x, spot.z);
+    toast(back ? 'Unplayable: +1 stroke, replay from last spot' : 'Unplayable: +1 stroke, dropped clear', '#ffd23f', 2200);
+    G.baseHeading = defaultHeading(p.ball); G.aim = 0; autoClub(p);
+    if (!p.holed && p.strokes + p.pen >= c.H.par + 5) { p.holed = true; p.strokes = c.H.par + 5 - p.pen; toast('Pick up — max score', '#ffd23f', 2200); refreshHud(); if (G.players.every(q => q.holed)) return endHole(); G.state = 'idle'; return nextTurn(); }
+    snapCamera(); placeGolfer(); scatterGrass(W, p.ball.x, p.ball.z, heading()); refreshHud(); updateAim(); updateDropBtn();
+  }
+  $('dropBtn').addEventListener('click', () => {
+    if (!G.dropArm || performance.now() - G.dropArm > 3500) { G.dropArm = performance.now(); $('dropBtn').textContent = 'Tap again: +1 stroke'; setTimeout(() => { if (G.dropArm && performance.now() - G.dropArm > 3400) updateDropBtn(); }, 3600); return; }
+    dropBall();
+  });
+
   // ---- bird's-eye view of the hole (from the ball to the pin), toggled with MAP / M / RT
   G.bird = false; G.birdK = 0; G.birdUp = new THREE.Vector3(0, 0, -1);
   const birdDot = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xffffff, transparent: true, depthTest: false, fog: false })); birdDot.visible = false; birdDot.renderOrder = 20; scene.add(birdDot);
@@ -574,7 +630,7 @@ export function createGame() {
   function setBird(on) {
     if (on && (G.state !== 'address' || $('menu').classList.contains('on'))) return;
     G.bird = !!on; $('vbMap').classList.toggle('on', G.bird);
-    if (G.bird) toast("Bird's-eye view", '#fff', 1100);
+    if (G.bird) { toast("Bird's-eye view", '#fff', 900); showAimChip(); } else $('aimChip').classList.remove('on');
   }
   function birdCam() {
     const c = G.course, H = c.H, b = curPlayer().ball, pin = H.pin;
@@ -596,6 +652,8 @@ export function createGame() {
   function updateCamera(dt) {
     const c = G.course; if (!c) return;
     if (G.bird && G.state !== 'address') { G.bird = false; $('vbMap').classList.remove('on'); }
+    if (G.state !== 'address' && document.body.classList.contains('candrop')) document.body.classList.remove('candrop');
+    if (G.state !== 'address') $('aimChip').classList.remove('on');
     let tp, tl, k = 4;
     if (G.state === 'menu') { const t = W.time * 0.06; tp = new THREE.Vector3(Math.sin(t) * 30 + 12, 9 + Math.sin(t * 0.7) * 2, 12 - Math.cos(t) * 6); tl = new THREE.Vector3(12 + Math.sin(t) * 10, 4, -170); k = 1.5; }
     else if (G.bird && G.state === 'address') { const a = birdCam(); tp = a.pos; tl = a.look; G.birdUp.copy(a.up); k = 2.6; }
@@ -646,12 +704,17 @@ export function createGame() {
       if (performance.now() > G.nextAt && !G.paused) { if (G.ball && G.ball.mode === 'holed') { const p = curPlayer(); p.holed = true; } afterResult(); }
     }
     updateCamera(dt);
+    { const hf = W.hole; if (hf && hf.treeClip) { if ((G.state === 'address' || G.state === 'swing') && !G.bird && curPlayer()) { const a = addressCam(), bp = curPlayer().ball; hf.treeClip(a.pos.x, a.pos.z, bp.x, bp.z); } else hf.treeClip(); } }
     G.birdK += ((G.bird && G.state === 'address' ? 1 : 0) - G.birdK) * (1 - Math.exp(-3 * dt));
     camera.up.set(0, 1, 0); if (G.birdK > 0.003) camera.up.lerp(G.birdUp, G.birdK).normalize();
     camera.position.copy(G.cam.pos); camera.lookAt(G.cam.look);
-    { const hf = W.hole; if (hf && hf.flagG) { const d = camera.position.distanceTo(hf.pin.position); hf.flagG.scale.setScalar(clamp(d / 70, 1, 6)); hf.beam.visible = d > 45; hf.beam.scale.set(clamp(d / 70, 1, 7), 1, clamp(d / 70, 1, 7)); }
+    { const hf = W.hole; if (hf && hf.flagG) { const d = camera.position.distanceTo(hf.pin.position); hf.flagG.scale.setScalar(clamp(d / 70, 1, 6)); hf.beam.visible = d > 45 && G.birdK < 0.1; hf.beam.scale.set(clamp(d / 70, 1, 7), 1, clamp(d / 70, 1, 7)); }
       const cp = curPlayer(); const showDot = G.birdK > 0.25 && G.state === 'address' && cp && G.course;
       pinDot.visible = !!showDot; if (showDot) { const pn = G.course.H.pin; pinDot.position.set(pn.x, G.course.height(pn.x, pn.z) + 0.5, pn.z); pinDot.scale.setScalar(camera.position.distanceTo(pinDot.position) * 0.026); }
+      birdAim.visible = birdAimEnd.visible = !!showDot;
+      if (showDot) { const bp = cp.ball, dd = camera.position.distanceTo(new THREE.Vector3(bp.x, 0, bp.z)), len = G.carryEst > 5 ? G.carryEst : 60, a = (G.baseHeading + G.aim) * DEG, gy = G.course.height(bp.x, bp.z) + 0.8;
+        birdAim.position.set(bp.x, gy, bp.z); birdAim.rotation.y = -a; birdAim.scale.set(Math.max(0.6, dd * 0.007), 1, len);
+        birdAimEnd.position.set(bp.x + Math.sin(a) * len, gy, bp.z - Math.cos(a) * len); birdAimEnd.scale.setScalar(dd * 0.028); }
       birdDot.visible = !!showDot; if (showDot) { const bp = cp.ball; birdDot.position.set(bp.x, G.course.height(bp.x, bp.z) + 0.5, bp.z); birdDot.scale.setScalar(camera.position.distanceTo(birdDot.position) * 0.03); } }
     if (G.ball && (G.state === 'flight' || G.state === 'result')) setBallMesh(G.ball.p.x, G.ball.p.y, G.ball.p.z);
     else if (G.course && (G.state === 'address' || G.state === 'swing') && curPlayer()) { const bp = curPlayer().ball; if (G.state === 'address') setBallMesh(bp.x, G.course.height(bp.x, bp.z) + P.R, bp.z); }
@@ -815,10 +878,11 @@ export function createGame() {
       if (P_.has('A') || P_.has('B') || P_.has('START')) $('scoreBtn').click();
       return;
     }
-    if (P_.has('START')) { $('score').classList.add('on'); renderScorecard(); return; }
+    if (P_.has('START') && G.state !== 'holeEnd') { $('score').classList.add('on'); renderScorecard(); return; }
     if (G.state !== 'address') { padSw = null; return; }
     if (P_.has('X')) { if (G.inputMode === 'camera') setInputMode(G.lastMode || 'mouse'); else $('camBtn').click(); }
     if (P_.has('Y')) { G.putAssist = !G.putAssist; toast('Putt line ' + (G.putAssist ? 'on' : 'off'), '#fff', 900); }
+    if (P_.has('BACK') && G.inputMode !== 'camera' && document.body.classList.contains('candrop')) $('dropBtn').click();
     if (G.inputMode === 'camera') { if (P_.has('BACK')) camIn.startMarking(5); if (P_.has('LS')) camIn.calibrate(); if (P_.has('RS')) $('camHud').click(); }
     if (P_.has('B')) setAim(0);
     if (P_.has('UP') || P_.has('LB')) setClub(G.clubIdx - 1);
@@ -856,7 +920,7 @@ export function createGame() {
   const api = {
     G, camera, startRound, loadHole, fireShot, setAim, setClub, run, update, render() { renderer.render(scene, camera); }, club, nextTurn,
     ff(sec, step = 1 / 60) { for (let t = 0; t < sec; t += step) update(step); renderer.render(scene, camera); },
-    swing: fireShot, camIn, setInputMode, padUpdate, gp,
+    swing: fireShot, camIn, setInputMode, padUpdate, gp, setBird, dropBall, updateDropBtn, setAim,
   };
   // background fly-over behind the menu
   (async () => { G.course = buildCourse(0); buildHole(W, G.course); G.wind = G.course.winds(); scatterGrass(W, 0, -20, { x: 0, z: -1 }); G.cam.pos.set(25, 16, -30); G.cam.look.set(10, 3, -190); })();

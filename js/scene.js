@@ -298,6 +298,31 @@ for (let i = 0; i < gp.count; i++) { const x = gp.getX(i) + G.x, z = gp.getZ(i) 
     cans[t.kind].setColorAt(ci[t.kind], color); ci[t.kind]++;
   });
   group.add(trunks, ...cans);
+  // x-ray for the camera: trees between the camera and the ball (and around the camera) are hidden so you are never "inside" a tree
+  const treeCi = new Int32Array(course.trees.length); { const cc = [0, 0, 0]; course.trees.forEach((t, i) => { treeCi[i] = cc[t.kind]++; }); }
+  const trunkO = trunks.instanceMatrix.array.slice(), canO = cans.map(m => m.instanceMatrix.array.slice());
+  let clipped = new Set();
+  const setTreeVisible = (i, vis) => {
+    const t = course.trees[i], a = trunks.instanceMatrix.array, b = cans[t.kind].instanceMatrix.array, ci = treeCi[i];
+    for (let k = 0; k < 12; k++) { a[i * 16 + k] = vis ? trunkO[i * 16 + k] : 0; b[ci * 16 + k] = vis ? canO[t.kind][ci * 16 + k] : 0; }
+  };
+  function treeClip(ax, az, bx, bz) {
+    const next = new Set();
+    if (ax !== undefined) {
+      const sx = bx - ax, sz = bz - az, L2 = sx * sx + sz * sz || 1, L = Math.sqrt(L2);
+      course.trees.forEach((t, i) => {
+        const px = t.x - ax, pz = t.z - az, canR = t.r * (t.kind === 0 ? 0.5 : 0.95);
+        if (Math.hypot(px, pz) < 5 + canR) { next.add(i); return; }
+        const u = (px * sx + pz * sz) / L2;
+        if (u > 0 && u * L < L - 3.5 && Math.hypot(t.x - (ax + sx * u), t.z - (az + sz * u)) < 2.2 + canR * 0.9) next.add(i);
+      });
+    }
+    let changed = false;
+    clipped.forEach(i => { if (!next.has(i)) { setTreeVisible(i, true); changed = true; } });
+    next.forEach(i => { if (!clipped.has(i)) { setTreeVisible(i, false); changed = true; } });
+    clipped = next;
+    if (changed) { trunks.instanceMatrix.needsUpdate = true; cans.forEach(m => { m.instanceMatrix.needsUpdate = true; }); }
+  }
 
   // ---- pin, cup, flag
   const pinY = course.height(H.pin.x, H.pin.z);
@@ -371,7 +396,7 @@ for (let i = 0; i < gp.count; i++) { const x = gp.getX(i) + G.x, z = gp.getZ(i) 
   const tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, NT); tufts.castShadow = false; tufts.receiveShadow = true; tufts.frustumCulled = false; tufts.count = 0;
   group.add(tufts);
 
-  W.hole = { group, course, terrain, greenMesh, waters, pin, flagG, beam, cloth, clothBase, tufts, U, posts, tuftCenter: null };
+  W.hole = { group, course, terrain, greenMesh, waters, pin, flagG, beam, treeClip, cloth, clothBase, tufts, U, posts, tuftCenter: null };
   return W.hole;
 }
 
