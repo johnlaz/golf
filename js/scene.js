@@ -194,6 +194,7 @@ export function buildHole(W, course, onProgress) {
     let h = course.height(x, z);
     const edge = Math.min(x - B.x0, B.x1 - x, z - B.z0, B.z1 - z);
     h = mix(-0.9, h, smooth(0, 22, edge));
+    { const Gg = H.green; const dgv = course.ell(Gg, x, z, H.seed, 0.05); h -= 0.06 * smooth(0, 0.25, 1.22 - dgv); }
     pos.setXYZ(i, x, h, z);
     uv.setXY(i, (x - B.x0) / xs, (z - B.z0) / zs);
   }
