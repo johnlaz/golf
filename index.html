@@ -72,8 +72,11 @@ body.hudmin #cam.min{width:130px}
 .padfocus{outline:3px solid #ffd23f;outline-offset:2px}
 #aimBtns{display:flex;gap:6px;margin-top:9px}
 #aimBtns button{flex:1;padding:8px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);font-weight:700;cursor:pointer}
-#hint{left:50%;bottom:22px;transform:translateX(-50%);padding:10px 18px;font-size:14px;opacity:0;transition:opacity .3s;text-align:center;pointer-events:none;max-width:min(560px,92vw)}
-#hint.on{opacity:1}
+#hint{left:50%;top:40%;transform:translate(-50%,8px);padding:14px 20px 14px 18px;font-size:14px;line-height:1.45;opacity:0;visibility:hidden;transition:opacity .3s,transform .3s,visibility .3s;text-align:left;pointer-events:none;width:max-content;max-width:min(440px,88vw);border-left:3px solid var(--g);z-index:25}
+#hint .ht{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--g);font-weight:800;margin-bottom:4px}
+#hint b{color:var(--gold)}
+#hint.on{opacity:1;visibility:visible;transform:translate(-50%,0);pointer-events:auto}
+@media (max-height:460px){#hint{top:100px;font-size:12.5px;max-width:70vw}}
 #chargeWrap{left:50%;bottom:90px;transform:translateX(-50%);width:260px;height:12px;border-radius:8px;padding:0;overflow:hidden;opacity:0;transition:opacity .15s}
 #chargeWrap.on{opacity:1}
 #charge{height:100%;width:0;background:linear-gradient(90deg,var(--g),var(--gold))}
@@ -86,8 +89,11 @@ body.hudmin #cam.min{width:130px}
 #result div:not(.big):not(.note){display:flex;justify-content:space-between;gap:20px;font-size:14px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.08)}
 #result span{opacity:.7}
 #result .note{font-size:12px;color:#ffb3a8;margin-top:6px}
-#toast{position:fixed;width:max-content;max-width:92vw;left:50%;top:22%;transform:translate(-50%,-10px);font-size:34px;font-weight:900;text-shadow:0 3px 18px rgba(0,0,0,.6);opacity:0;transition:all .3s;pointer-events:none;text-align:center;white-space:nowrap}
-#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast{position:fixed;width:max-content;max-width:88vw;left:50%;top:20%;transform:translate(-50%,-10px) scale(.96);display:flex;align-items:center;gap:10px;padding:11px 22px 11px 16px;border-radius:999px;background:var(--glass);backdrop-filter:blur(12px) saturate(1.3);-webkit-backdrop-filter:blur(12px) saturate(1.3);border:1px solid var(--line);box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:19px;font-weight:800;letter-spacing:.01em;color:var(--ink);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;text-align:center;white-space:nowrap;z-index:30}
+#toast::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:var(--tc,#5be08a);box-shadow:0 0 12px var(--tc,#5be08a)}
+#toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
+@media (max-width:760px),(max-height:460px){#toast{font-size:15px;padding:8px 16px 8px 12px;top:27%}}
+@media (max-height:460px){#toast{top:50px}}
 .ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:10;background:rgba(5,14,9,.38);backdrop-filter:blur(3px)}
 .ov.on{display:flex}
 .card{max-height:94vh;overflow-x:hidden;overflow-y:auto;background:rgba(12,28,20,.92);border:1px solid var(--line);border-radius:22px;padding:28px 32px;max-width:min(620px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -122,7 +128,7 @@ body.hudmin #cam.min{width:130px}
 #viewBar button.on{background:var(--g);color:#0b2314;border-color:var(--g)}
 body.inmenu #viewBar{display:none}
 @media (min-width:761px) and (min-height:461px){#viewBar{top:16px;left:50%;transform:translateX(-50%)}}
-@media (max-width:760px),(max-height:460px){body.solo #players{display:none}#hint{display:none}.w{display:none}#viewBar button{width:34px;height:34px}}
+@media (max-width:760px),(max-height:460px){body.solo #players{display:none}.w{display:none}#viewBar button{width:34px;height:34px}}
 @media (max-height:460px) and (orientation:landscape){
  #viewBar{top:8px;left:50%;transform:translateX(-50%)}
  #hole{left:8px;top:8px;padding:6px 10px;min-width:0}
@@ -204,7 +210,7 @@ body.candrop #dropBtn{display:block}
 <div id="putInfo" class="panel">0 ft</div>
 <div id="result" class="panel"></div>
 <div id="toast"></div>
-<div id="hint" class="panel">Drag <b>down</b> to take the club back, then flick <b>up</b> to swing. Keys: ↑↓ club · ←→ aim · hold Space to swing</div>
+<div id="hint" class="panel"></div>
 
 <div id="score" class="ov"><div class="card"><table id="scoreTable"></table><button id="scoreBtn" class="go" style="margin-top:16px" onclick="document.getElementById('score').classList.remove('on')">Close</button></div></div>
 
@@ -220,7 +226,7 @@ body.candrop #dropBtn{display:block}
   <p class="how" id="how"></p>
   <div class="pc" id="hc"><button data-h="3">3 holes</button><button data-h="6">6 holes</button><button class="on" data-h="9">9 holes</button></div>
   <button class="go" id="startBtn">Tee off</button>
-  <div style="text-align:center;font-size:11px;opacity:.45;margin-top:10px">v2.8.2 · 9 holes · camera + controller</div>
+  <div style="text-align:center;font-size:11px;opacity:.45;margin-top:10px">v2.8.3 · 9 holes · camera + controller</div>
 </div></div>
 <div id="loading" class="ov"><div class="card"><div class="spin"></div><div id="loadMsg">Loading…</div></div></div>
 
@@ -244,6 +250,11 @@ const HOW = {
   camera: '<b>Camera:</b> prop the phone so it sees your whole swing, 6–8 ft away. Hold a brightly coloured marker (neon glove, taped club or ball) where you will stand, then tap <b>Set marker</b> (or wait for the 5 second countdown to lock it hands-free). Wait for the light to turn <b>armed</b>, then swing through. Use the club buttons and aim arrows on screen to choose club and direction. <b>Calibrate</b> re-centres your stance.',
   pad: '<b>Controller:</b> D-pad or left stick aims, <b>LB / RB</b> change club, <b>LT</b> fine aim. Hold <b>A</b> then release to swing, or pull the right stick back and push forward. <b>B</b> resets aim, <b>Y</b> shows the putt line, <b>RT</b> toggles the map, <b>X</b> switches to camera, <b>Start</b> opens the scorecard.'
 };
+const HINT = {
+  mouse: '<b>Drag down</b> to take the club back, then <b>flick up</b> to swing.<br>Keys: ↑↓ club · ←→ aim · hold Space to swing',
+  camera: 'Stand at your marker. When the light turns <b>armed</b>, swing through.<br>Pick club and aim with the on-screen buttons.',
+  pad: '<b>A</b> hold + release to swing · <b>LB/RB</b> club<br>D-pad aim · <b>RT</b> map · <b>Y</b> putt line'
+};
 function showHow() { $('how').innerHTML = HOW[inp]; $('padLine').style.display = inp === 'pad' ? '' : 'none'; }
 showHow();
 $('ic').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; inp = b.dataset.i; [...$('ic').children].forEach(x => x.classList.toggle('on', x === b)); showHow(); });
@@ -259,7 +270,7 @@ $('startBtn').onclick = () => {
   const list = [...$('names').querySelectorAll('input')].map(i => i.value.trim());
   game.startRound(Array.from({ length: n }, (_, i) => list[i] || 'Player ' + (i + 1)), nH);
   if (inp === 'camera') setTimeout(() => game.setInputMode('camera'), 600); else if (inp === 'pad') game.setInputMode('pad');
-  setTimeout(() => $('hint').classList.add('on'), 2500); setTimeout(() => $('hint').classList.remove('on'), 14000);
+  $('hint').innerHTML = '<div class="ht">How to swing</div>' + HINT[inp]; setTimeout(() => $('hint').classList.add('on'), 2500); setTimeout(() => $('hint').classList.remove('on'), 14000);
 };
 </script>
 </body>

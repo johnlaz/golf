@@ -290,7 +290,7 @@ export function createGame() {
     });
   }
   let toastT = 0;
-  function toast(msg, color, ms = 1800) { const t = $('toast'); t.textContent = msg; t.style.color = color || '#fff'; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+  function toast(msg, color, ms = 1800) { const t = $('toast'); t.textContent = msg; t.style.setProperty('--tc', color || '#5be08a'); t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 
   // ---------- swing ----------
   const fx = $('fx'), fg = fx.getContext('2d');
