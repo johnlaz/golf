@@ -31,13 +31,27 @@ export function createGame() {
   ballMesh.castShadow = true; scene.add(ballMesh);
   const blob = new THREE.Mesh(new THREE.CircleGeometry(1, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; scene.add(blob);
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: null, color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); glow.visible = false; scene.add(glow);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ toneMapped: false, map: null, color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); glow.visible = false; scene.add(glow);
   const trailN = 1400, trailPos = new Float32Array(trailN * 3);
-  const trailGeo = new THREE.BufferGeometry(); trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3)); trailGeo.setDrawRange(0, 0);
+  const trailCol = new Float32Array(trailN * 3);
+  const trailGeo = new THREE.BufferGeometry(); trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3)); trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3)); trailGeo.setDrawRange(0, 0);
   let trailCount = 0;
   const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, '#fff'); gr.addColorStop(0.55, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
-  const trail = new THREE.Points(trailGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.75, map: dotTex, transparent: true, opacity: 0.7, depthWrite: false, sizeAttenuation: true, fog: false, alphaTest: 0.02 })); trail.frustumCulled = false; scene.add(trail);
+  const trail = new THREE.Points(trailGeo, new THREE.PointsMaterial({ color: 0xffffff, vertexColors: true, toneMapped: false, size: 0.9, map: dotTex, transparent: true, opacity: 0.9, depthWrite: false, sizeAttenuation: true, fog: false, alphaTest: 0.02 })); trail.frustumCulled = false; scene.add(trail);
   glow.material.map = dotTex; glow.material.needsUpdate = true;
+  // roll trail (cyan dots behind a rolling ball, so you can follow it on the green) + a pulsing ring under the ball
+  const rollN = 1400, rollPos = new Float32Array(rollN * 3), rollGeo = new THREE.BufferGeometry(); rollGeo.setAttribute('position', new THREE.BufferAttribute(rollPos, 3)); rollGeo.setDrawRange(0, 0);
+  let rollCount = 0; const lastRoll = { x: 0, z: 0, ok: false };
+  const rollMat = new THREE.PointsMaterial({ toneMapped: false, color: 0x2ff0ff, size: 0.08, map: dotTex, transparent: true, opacity: 0.95, depthWrite: false, sizeAttenuation: true, fog: false, alphaTest: 0.02 });
+  const rollPts = new THREE.Points(rollGeo, rollMat); rollPts.frustumCulled = false; scene.add(rollPts);
+  const ringGeo = new THREE.RingGeometry(0.72, 1, 36); ringGeo.rotateX(-Math.PI / 2);
+  const rollRing = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x2ff0ff, toneMapped: false, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, fog: false })); rollRing.visible = false; rollRing.renderOrder = 5; scene.add(rollRing);
+  function pushRoll(p) {
+    const gy = G.course ? G.course.height(p.x, p.z) + 0.025 : p.y;
+    let n = 1; if (lastRoll.ok) { const dd = Math.hypot(p.x - lastRoll.x, p.z - lastRoll.z); if (dd < 0.05) return; n = Math.min(8, Math.ceil(dd / 0.09)); }
+    for (let k = 1; k <= n && rollCount < rollN; k++) { const f = lastRoll.ok ? k / n : 1, x = lastRoll.ok ? lastRoll.x + (p.x - lastRoll.x) * f : p.x, z = lastRoll.ok ? lastRoll.z + (p.z - lastRoll.z) * f : p.z; rollPos[rollCount * 3] = x; rollPos[rollCount * 3 + 1] = G.course.height(x, z) + 0.025; rollPos[rollCount * 3 + 2] = z; rollCount++; }
+    lastRoll.x = p.x; lastRoll.z = p.z; lastRoll.ok = true; rollGeo.setDrawRange(0, rollCount); rollGeo.attributes.position.needsUpdate = true;
+  }
   const AIMN = 34;
   const aimGeo = new THREE.BufferGeometry(); aimGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(AIMN * 3), 3));
   const aimPts = new THREE.Points(aimGeo, new THREE.PointsMaterial({ color: 0xfff6c0, size: 0.34, map: dotTex, transparent: true, depthWrite: false, opacity: 0.9, sizeAttenuation: true, fog: false, alphaTest: 0.02 }));
@@ -109,7 +123,7 @@ export function createGame() {
     G.baseHeading = defaultHeading(p.ball); G.aim = 0;
     autoClub(p);
     G.state = 'address'; G.camMode = 'address'; G.phase = -0.06; G.drag = null; G.charge = null;
-    G.ball = null; trailCount = 0; trailGeo.setDrawRange(0, 0); $('result').classList.remove('on');
+    G.ball = null; trailCount = 0; rollCount = 0; lastRoll.ok = false; rollGeo.setDrawRange(0, 0); trailGeo.setDrawRange(0, 0); $('result').classList.remove('on');
     snapCamera();
     placeGolfer();
     scatterGrass(W, p.ball.x, p.ball.z, heading());
@@ -172,12 +186,18 @@ export function createGame() {
   function setBallMesh(x, y, z) {
     ballMesh.position.set(x, y, z);
     const d = camera.position.distanceTo(ballMesh.position);
-    const s = Math.max(P.R, d * (G.state === 'flight' || G.state === 'result' ? 0.0036 : 0.0024));
+    const rolling = !!(G.ball && G.ball.mode === 'roll' && (G.state === 'flight' || G.state === 'result'));
+    const s = Math.max(rolling ? P.R * 1.7 : P.R, d * (G.state === 'flight' || G.state === 'result' ? (rolling ? 0.0055 : 0.0036) : 0.0024));
     ballMesh.scale.setScalar(s);
     const gy = G.course ? G.course.height(x, z) : 0;
     blob.position.set(x, gy + 0.02, z); blob.scale.setScalar(Math.max(0.05, s * 1.3) * Math.max(0.4, 1 - (y - gy) / 40));
     blob.material.opacity = 0.38 * Math.max(0.15, 1 - (y - gy) / 60);
-    glow.visible = G.state === 'flight' && G.ball && G.ball.mode === 'air' && !G.ball.putt; glow.position.set(x, y, z); glow.scale.setScalar(Math.max(0.5, d * 0.012));
+    const air = G.state === 'flight' && G.ball && G.ball.mode === 'air' && !G.ball.putt;
+    glow.visible = air || rolling; glow.position.set(x, y, z); glow.material.color.set(rolling ? 0xffee99 : 0xffffff);
+    glow.scale.setScalar(rolling ? Math.max(0.12, d * 0.024) : Math.max(0.5, d * 0.012));
+    const ringOn = rolling || !!(G.ball && G.ball.putt && G.state === 'result' && G.ball.mode !== 'holed');
+    rollRing.visible = ringOn; if (ringOn) { const r = Math.max(0.13, d * 0.04); rollRing.position.set(x, gy + 0.03, z); rollRing.scale.setScalar(r * (1 + 0.12 * Math.sin(performance.now() / 160))); }
+    rollMat.size = clamp(d * 0.0045, 0.045, 0.24);
   }
 
   // ---------- aim / club ----------
@@ -409,13 +429,13 @@ export function createGame() {
       G.contactDone = true;
       const b = G.ball;
       sfx.hit(b.putt ? 0.15 : clamp(b.launchInfo.ballSpeed / 70, 0.2, 1));
-      G.state = 'flight'; G.camMode = 'flight'; G.flightT = 0; trailCount = 0; pushTrail(b.p);
+      G.state = 'flight'; G.camMode = 'flight'; G.flightT = 0; trailCount = 0; rollCount = 0; lastRoll.ok = false; rollGeo.setDrawRange(0, 0); pushTrail(b.p);
       if (!b.putt) G.camMode = 'flight'; else G.camMode = 'putt';
       G.settleT = 0; b.event = null;
     }
   }
-  function pushTrail(p) {
-    if (trailCount < trailN) { trailPos[trailCount * 3] = p.x; trailPos[trailCount * 3 + 1] = p.y; trailPos[trailCount * 3 + 2] = p.z; trailCount++; trailGeo.setDrawRange(0, trailCount); trailGeo.attributes.position.needsUpdate = true; }
+  function pushTrail(p, sp = 60) {
+    if (trailCount < trailN) { const t = clamp(sp / 65, 0, 1); trailCol[trailCount * 3] = 1; trailCol[trailCount * 3 + 1] = 0.2 + 0.5 * t; trailCol[trailCount * 3 + 2] = 0.8 - 0.7 * t; trailGeo.attributes.color.needsUpdate = true; trailPos[trailCount * 3] = p.x; trailPos[trailCount * 3 + 1] = p.y; trailPos[trailCount * 3 + 2] = p.z; trailCount++; trailGeo.setDrawRange(0, trailCount); trailGeo.attributes.position.needsUpdate = true; }
   }
 
   let trailAcc = 0;
@@ -460,7 +480,7 @@ export function createGame() {
       }
       if (!c.inBounds(b.p.x, b.p.z) && b.mode !== 'air') { b.mode = 'oob'; break; }
       if (b.mode === 'stopped' || b.mode === 'water' || b.mode === 'oob' || b.mode === 'holed') break;
-      trailAcc += s; if (trailAcc > 0.014) { trailAcc = 0; if (b.mode === 'air') pushTrail(b.p); }
+      trailAcc += s; if (trailAcc > 0.014) { trailAcc = 0; if (b.mode === 'air') pushTrail(b.p, Math.hypot(b.v.x, b.v.y, b.v.z)); else if (b.mode === 'roll') pushRoll(b.p); }
     }
     setBallMesh(b.p.x, b.p.y, b.p.z);
     if (b.mode === 'stopped' || b.mode === 'water' || b.mode === 'oob' || b.mode === 'holed') {

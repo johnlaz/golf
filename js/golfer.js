@@ -74,6 +74,9 @@ export function createGolfer() {
     face: new THREE.MeshStandardMaterial({ color: 0xaeb4bd, metalness: 0.8, roughness: 0.4 }),
     groove: new THREE.MeshStandardMaterial({ color: 0x40454c, roughness: 0.6 }),
     white: new THREE.MeshStandardMaterial({ color: 0xf5f5f5, roughness: 0.5 }),
+    lens: new THREE.MeshStandardMaterial({ color: 0x0e1218, roughness: 0.1, metalness: 0.7 }),
+    lace: new THREE.MeshStandardMaterial({ color: 0xdcdcd6, roughness: 0.8 }),
+    watch: new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.4, metalness: 0.5 }),
   };
   const mk = (geo, mat, parent, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, shadow = true) => {
     const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = shadow; parent.add(m); return m;
@@ -115,13 +118,26 @@ export function createGolfer() {
   const brim = mk(new THREE.CylinderGeometry(1, 1, 0.01, 18, 1, false, PI / 2 - 0.42 * PI, 0.84 * PI), mats.cap, head, 0.03, 0.036, 0, 0.17, 1, 0.1);
   brim.rotation.z = -0.1;
   mk(sphere, mats.cap, head, 0, 0.13, 0, 0.013, 0.01, 0.013, false);                      // cap button
+  // realism details: sunglasses, hair at the nape and sides, cap strap and vents
+  for (const s of [-1, 1]) {
+    mk(box, mats.lens, head, 0.079, 0.012, s * 0.034, 0.012, 0.03, 0.046, false);                 // lenses
+    const tm = mk(box, mats.headDark, head, 0.03, 0.022, s * 0.088, 0.1, 0.006, 0.006, false); tm.rotation.y = s * -0.09;   // temple arms
+    mk(sphere, mats.hair, head, 0.0, -0.025, s * 0.082, 0.03, 0.05, 0.02, false);                  // sideburns
+    mk(sphere, mats.headDark, head, 0.03, 0.12, s * 0.032, 0.006, 0.004, 0.006, false);            // cap vents
+  }
+  mk(box, mats.headDark, head, 0.083, 0.026, 0, 0.012, 0.007, 0.11, false);                         // glasses brow bar
+  mk(box, mats.headDark, head, 0.084, 0.012, 0, 0.012, 0.01, 0.016, false);                         // bridge
+  mk(sphere, mats.hair, head, -0.045, -0.045, 0, 0.07, 0.065, 0.078, false);                        // hair at the nape
+  mk(box, mats.white, head, -0.1, 0.0, 0, 0.01, 0.022, 0.05, false);                                // cap strap
+  for (const s of [-1, 1]) { const f = mk(box, mats.shirt, rock, 0.04, 0.034, s * 0.05, 0.034, 0.012, 0.05, false); f.rotation.y = s * -0.55; }   // collar flaps
+  for (const s of [-1, 1]) mk(box, mats.cuff, pelvis, -0.139, 0.0, s * 0.075, 0.007, 0.07, 0.078, false);   // back pockets
 
   // ---- limbs (tapered cylinders stretched between two points) ----------------------------------------------
   const limbGeo = new THREE.CylinderGeometry(0.82, 1, 1, 12); limbGeo.translate(0, 0.5, 0);
   const limb = (mat) => { const m = new THREE.Mesh(limbGeo, mat); m.castShadow = true; root.add(m); return m; };
   const ball = (mat, r) => { const m = new THREE.Mesh(sphereLo, mat); m.scale.setScalar(r); m.castShadow = true; root.add(m); return m; };
   const A = {
-    sleeveL: limb(mats.shirt), sleeveR: limb(mats.shirt), uaL: limb(mats.skin), uaR: limb(mats.skin), faL: limb(mats.skin), faR: limb(mats.skin),
+    watchR: limb(mats.watch), sleeveL: limb(mats.shirt), sleeveR: limb(mats.shirt), uaL: limb(mats.skin), uaR: limb(mats.skin), faL: limb(mats.skin), faR: limb(mats.skin),
     thL: limb(mats.pants), thR: limb(mats.pants), shL: limb(mats.pants), shR: limb(mats.pants), cuL: limb(mats.cuff), cuR: limb(mats.cuff),
   };
   const J = {
@@ -141,6 +157,10 @@ export function createGolfer() {
     mk(sphere, mats.shoe, g, 0.05, -0.036, 0, 0.15, 0.052, 0.056);
     mk(sphere, mats.shoe, g, -0.07, -0.02, 0, 0.06, 0.06, 0.05);
     mk(cyl, mats.shoe, g, -0.025, 0.0, 0, 0.044, 0.05, 0.044);
+    for (let k = 0; k < 4; k++) mk(box, mats.lace, g, -0.005 + k * 0.026, 0.01 - k * 0.0006, 0, 0.009, 0.004, 0.05, false);   // laces
+    mk(box, mats.shoe, g, -0.03, 0.026, 0, 0.026, 0.03, 0.04, false);                                                        // tongue
+    mk(box, mats.sole, g, -0.1, -0.03, 0, 0.012, 0.04, 0.05, false);                                                         // heel tab
+    for (const [cx, cz] of [[-0.07, -0.032], [-0.07, 0.032], [0.04, -0.04], [0.04, 0.04], [0.14, -0.025], [0.14, 0.025]]) mk(cyl, mats.sole, g, cx, -0.092, cz, 0.009, 0.012, 0.009, false);   // cleats
     return g;
   }
   const shoeL = makeShoe(), shoeR = makeShoe();
@@ -259,6 +279,7 @@ export function createGolfer() {
     place(A.uaL, mid, elbL, 0.047); place(A.faL, elbL, endL, 0.042);
     mid.copy(elbR).sub(shRp).multiplyScalar(0.56).add(shRp); place(A.sleeveR, shRp, mid, 0.064);
     place(A.uaR, mid, elbR, 0.047); place(A.faR, elbR, endR, 0.042);
+    v3.copy(endR).sub(elbR).normalize(); place(A.watchR, v1.copy(endR).addScaledVector(v3, -0.095), v2.copy(endR).addScaledVector(v3, -0.065), 0.049);
     J.sL.position.copy(shLp); J.sR.position.copy(shRp); J.eL.position.copy(elbL); J.eR.position.copy(elbR);
     handL.position.copy(endL); handR.position.copy(endR);
     handL.quaternion.setFromUnitVectors(UP, P.d); handR.quaternion.setFromUnitVectors(UP, P.d);

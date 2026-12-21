@@ -331,7 +331,7 @@ for (let i = 0; i < gp.count; i++) { const x = gp.getX(i) + G.x, z = gp.getZ(i) 
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 2.5, 8), new THREE.MeshStandardMaterial({ color: 0xf3f3ee, roughness: 0.4 })); pole.position.y = 1.25; pole.castShadow = true;
   const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.4, 10, 4), new THREE.MeshStandardMaterial({ color: 0xff3d1f, emissive: 0x8a1800, emissiveIntensity: 0.7, roughness: 0.7, side: THREE.DoubleSide })); cloth.castShadow = true;
   cloth.geometry.translate(0.31, 0, 0); cloth.position.y = 2.2; cloth.scale.setScalar(1.4);
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 70, 6, 1, true), new THREE.MeshBasicMaterial({ color: 0xff7a45, transparent: true, opacity: 0.38, fog: false, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 35 + 2.5; beam.visible = false;
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 70, 6, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.4, fog: false, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 35 + 2.5; beam.visible = false;
   flagG.add(pole, cloth, beam);
   const cup = new THREE.Mesh(new THREE.CircleGeometry(0.0540, 24), new THREE.MeshBasicMaterial({ color: 0x0b0b0b }));
   cup.rotation.x = -Math.PI / 2; cup.position.y = 0.02;

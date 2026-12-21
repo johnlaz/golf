@@ -78,3 +78,8 @@ The camera only swings when a colour marker is locked (a neon glove or taped clu
 **Stuck in the trees (v2.7):** trees between the camera and your ball (and around the camera) are hidden, so you can see your ball and the real trees in front of it. A yellow **Unplayable lie (+1)** button appears when your ball is next to a tree (tap twice, or Back on a controller): +1 stroke and the ball is dropped at the nearest clear spot. The aim buttons repeat when held (accelerating), the aim range is now ±120°, an "Aim: N° left/right" chip shows while you aim, and the MAP view draws a gold line along your aim for the club's carry distance.
 
 Fixed: opening the scorecard mid-hole (Tab / controller Start) and pressing Close used to jump to the next hole after the first hole was done.
+
+## Ball visibility, trail colours, golfer (v2.8)
+- Rolling ball gets a bigger body, a warm halo and a pulsing cyan ring that scale with camera distance, plus a cyan roll trail on the ground.
+- Flight trail is coloured by ball speed: hot pink when slow, orange-gold on fast drives.
+- Golfer: sunglasses, hair, cap strap and vents, collar, back pockets, laces and cleats, wrist watch.
