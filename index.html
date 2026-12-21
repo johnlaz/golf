@@ -214,13 +214,13 @@ body.candrop #dropBtn{display:block}
   <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.7">Players</div>
   <div class="pc" id="pc"><button class="on" data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button></div>
   <div id="names"></div>
-  <p class="how"><b>Mouse or touch:</b> press, drag <b>down</b> to take the club back (farther = more power), then flick <b>up</b> through the start line. A smooth, unhurried backswing and a quicker downswing gives clean contact. Drift sideways to hook or slice. <b>Keys:</b> ↑ ↓ club, ← → aim, hold Space then release to swing, Tab for the scorecard.</p>
   <div style="font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.7">Swing with</div>
   <div class="pc" id="ic"><button class="on" data-i="mouse">Mouse / touch</button><button data-i="camera">Camera</button><button data-i="pad">Controller</button></div>
   <div id="padLine" style="font-size:12px;opacity:.6;margin:-6px 0 12px">Controller: press any button to connect</div>
+  <p class="how" id="how"></p>
   <div class="pc" id="hc"><button data-h="3">3 holes</button><button data-h="6">6 holes</button><button class="on" data-h="9">9 holes</button></div>
   <button class="go" id="startBtn">Tee off</button>
-  <div style="text-align:center;font-size:11px;opacity:.45;margin-top:10px">v2.8.1 · 9 holes · camera + controller</div>
+  <div style="text-align:center;font-size:11px;opacity:.45;margin-top:10px">v2.8.2 · 9 holes · camera + controller</div>
 </div></div>
 <div id="loading" class="ov"><div class="card"><div class="spin"></div><div id="loadMsg">Loading…</div></div></div>
 
@@ -239,7 +239,14 @@ let nH = 9;
 $('hc').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; nH = +b.dataset.h; [...$('hc').children].forEach(x => x.classList.toggle('on', x === b)); });
 $('pc').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; n = +b.dataset.n; [...$('pc').children].forEach(x => x.classList.toggle('on', x === b)); names(); });
 let inp = 'mouse';
-$('ic').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; inp = b.dataset.i; [...$('ic').children].forEach(x => x.classList.toggle('on', x === b)); });
+const HOW = {
+  mouse: '<b>Mouse or touch:</b> press, drag <b>down</b> to take the club back (farther = more power), then flick <b>up</b> through the start line. A smooth, unhurried backswing and a quicker downswing gives clean contact. Drift sideways to hook or slice. <b>Keys:</b> ↑ ↓ club, ← → aim, hold Space then release to swing, Tab for the scorecard.',
+  camera: '<b>Camera:</b> prop the phone so it sees your whole swing, 6–8 ft away. Hold a brightly coloured marker (neon glove, taped club or ball) where you will stand, then tap <b>Set marker</b> (or wait for the 5 second countdown to lock it hands-free). Wait for the light to turn <b>armed</b>, then swing through. Use the club buttons and aim arrows on screen to choose club and direction. <b>Calibrate</b> re-centres your stance.',
+  pad: '<b>Controller:</b> D-pad or left stick aims, <b>LB / RB</b> change club, <b>LT</b> fine aim. Hold <b>A</b> then release to swing, or pull the right stick back and push forward. <b>B</b> resets aim, <b>Y</b> shows the putt line, <b>RT</b> toggles the map, <b>X</b> switches to camera, <b>Start</b> opens the scorecard.'
+};
+function showHow() { $('how').innerHTML = HOW[inp]; $('padLine').style.display = inp === 'pad' ? '' : 'none'; }
+showHow();
+$('ic').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; inp = b.dataset.i; [...$('ic').children].forEach(x => x.classList.toggle('on', x === b)); showHow(); });
 // pick up new versions right away: when a new service worker takes over, reload once
 if ('serviceWorker' in navigator) {
   const had = !!navigator.serviceWorker.controller; let reloaded = false;
