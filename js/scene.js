@@ -302,13 +302,16 @@ for (let i = 0; i < gp.count; i++) { const x = gp.getX(i) + G.x, z = gp.getZ(i) 
   // ---- pin, cup, flag
   const pinY = course.height(H.pin.x, H.pin.z);
   const pin = new THREE.Group(); pin.position.set(H.pin.x, pinY, H.pin.z);
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 2.15, 8), new THREE.MeshStandardMaterial({ color: 0xf3f3ee, roughness: 0.4 })); pole.position.y = 1.075; pole.castShadow = true;
-  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.4, 10, 4), new THREE.MeshStandardMaterial({ color: 0xe5362f, roughness: 0.7, side: THREE.DoubleSide })); cloth.castShadow = true;
-  cloth.geometry.translate(0.31, 0, 0); cloth.position.y = 1.9;
+  const flagG = new THREE.Group();   // pole + flag + beacon: scaled up with distance in game.js so the pin is easy to spot
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 2.5, 8), new THREE.MeshStandardMaterial({ color: 0xf3f3ee, roughness: 0.4 })); pole.position.y = 1.25; pole.castShadow = true;
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.4, 10, 4), new THREE.MeshStandardMaterial({ color: 0xff3d1f, emissive: 0x8a1800, emissiveIntensity: 0.7, roughness: 0.7, side: THREE.DoubleSide })); cloth.castShadow = true;
+  cloth.geometry.translate(0.31, 0, 0); cloth.position.y = 2.2; cloth.scale.setScalar(1.4);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 70, 6, 1, true), new THREE.MeshBasicMaterial({ color: 0xff7a45, transparent: true, opacity: 0.38, fog: false, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 35 + 2.5; beam.visible = false;
+  flagG.add(pole, cloth, beam);
   const cup = new THREE.Mesh(new THREE.CircleGeometry(0.0540, 24), new THREE.MeshBasicMaterial({ color: 0x0b0b0b }));
   cup.rotation.x = -Math.PI / 2; cup.position.y = 0.02;
   const rim = new THREE.Mesh(new THREE.RingGeometry(0.054, 0.075, 28), new THREE.MeshStandardMaterial({ color: 0xe9e9e2, roughness: 0.6 })); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.019;
-  pin.add(pole, cloth, cup, rim); group.add(pin);
+  pin.add(flagG, cup, rim); group.add(pin);
   const clothBase = cloth.geometry.attributes.position.array.slice();
 
   // ---- tee markers
@@ -368,7 +371,7 @@ for (let i = 0; i < gp.count; i++) { const x = gp.getX(i) + G.x, z = gp.getZ(i) 
   const tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, NT); tufts.castShadow = false; tufts.receiveShadow = true; tufts.frustumCulled = false; tufts.count = 0;
   group.add(tufts);
 
-  W.hole = { group, course, terrain, greenMesh, waters, pin, cloth, clothBase, tufts, U, posts, tuftCenter: null };
+  W.hole = { group, course, terrain, greenMesh, waters, pin, flagG, beam, cloth, clothBase, tufts, U, posts, tuftCenter: null };
   return W.hole;
 }
 

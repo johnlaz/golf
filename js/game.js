@@ -286,7 +286,7 @@ export function createGame() {
   function onDown(e) {
     sfx.unlock();
     if (G.state !== 'address') return;
-    if (G.inputMode === 'camera' || G.inputMode === 'pad') return;
+    if (G.bird || G.inputMode === 'camera' || G.inputMode === 'pad') return;
     if (e.target.closest('.panel,button,input')) return;
     G.drag = { x0: e.clientX, y0: e.clientY, t0: performance.now(), peakY: e.clientY, peakX: e.clientX, tPeak: performance.now(), stage: 'back', pts: [{ x: e.clientX, y: e.clientY, t: performance.now() }], back: 0 };
     canvas.setPointerCapture?.(e.pointerId);
@@ -352,6 +352,8 @@ export function createGame() {
     else if (k === 'ArrowDown' || k === 's') setClub(G.clubIdx + 1);
     else if (k === 'ArrowLeft' || k === 'a') setAim(G.aim - (e.shiftKey ? 0.2 : 1));
     else if (k === 'ArrowRight' || k === 'd') setAim(G.aim + (e.shiftKey ? 0.2 : 1));
+    else if (k === 'm' || k === 'M') setBird(!G.bird);
+    else if (k === ' ' && G.bird) { e.preventDefault(); setBird(false); }
     else if (k === ' ' && !G.charge) { e.preventDefault(); G.charge = { t0: performance.now() }; }
     else if (k === 'p') { G.putAssist = !G.putAssist; toast('Putt line ' + (G.putAssist ? 'on' : 'off'), '#fff', 900); }
   });
@@ -564,11 +566,39 @@ export function createGame() {
     const lx = p.ball.x + h.x * dist, lz = p.ball.z + h.z * dist;
     return { pos: tmpV.set(px, py, pz), look: tmpL.set(lx, Math.max(c.height(lx, lz), by) + (cl.putter ? 0.1 : 3.5), lz) };
   }
+
+  // ---- bird's-eye view of the hole (from the ball to the pin), toggled with MAP / M / RT
+  G.bird = false; G.birdK = 0; G.birdUp = new THREE.Vector3(0, 0, -1);
+  const birdDot = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xffffff, transparent: true, depthTest: false, fog: false })); birdDot.visible = false; birdDot.renderOrder = 20; scene.add(birdDot);
+  const pinDot = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xff3d1f, transparent: true, depthTest: false, fog: false })); pinDot.visible = false; pinDot.renderOrder = 19; scene.add(pinDot);
+  function setBird(on) {
+    if (on && (G.state !== 'address' || $('menu').classList.contains('on'))) return;
+    G.bird = !!on; $('vbMap').classList.toggle('on', G.bird);
+    if (G.bird) toast("Bird's-eye view", '#fff', 1100);
+  }
+  function birdCam() {
+    const c = G.course, H = c.H, b = curPlayer().ball, pin = H.pin;
+    let dx = pin.x - b.x, dz = pin.z - b.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+    const pts = [[b.x, b.z], [pin.x, pin.z]];
+    (H.path || []).forEach(q => { if (Math.hypot(q[0] - pin.x, q[1] - pin.z) < L) pts.push(q); });
+    let s0 = 1e9, s1 = -1e9, t0 = 1e9, t1 = -1e9;
+    pts.forEach(q => { const rx = q[0] - b.x, rz = q[1] - b.z, s = rx * dx + rz * dz, t = -rx * dz + rz * dx; s0 = Math.min(s0, s); s1 = Math.max(s1, s); t0 = Math.min(t0, t); t1 = Math.max(t1, t); });
+    const Ls = s1 - s0 + 40, Lw = t1 - t0 + 70;
+    const cs = (s0 + s1) / 2, ct = (t0 + t1) / 2;
+    const cx = b.x + dx * cs + (-dz) * ct, cz = b.z + dz * cs + dx * ct;
+    const asp = innerWidth / Math.max(1, innerHeight), land = asp > 1, tV = Math.tan(24 * DEG) * 2 * 0.6, tH = tV * asp * 1.45;   // the HUD covers the top and bottom, so use only the middle of the screen vertically
+    const hgt = clamp(land ? Math.max(Ls / tH, Lw / tV) : Math.max(Ls / tV, Lw / tH), 55, 700);
+    const up = land ? new THREE.Vector3(dz, 0, -dx) : new THREE.Vector3(dx, 0, dz);   // screen-up: hole runs left-to-right (landscape) or bottom-to-top (portrait)
+    const gy = c.height(cx, cz);
+    return { pos: new THREE.Vector3(cx - up.x * hgt * 0.14, gy + hgt, cz - up.z * hgt * 0.14), look: new THREE.Vector3(cx, gy, cz), up };
+  }
   function snapCamera() { const a = addressCam(); G.cam.pos.copy(a.pos); G.cam.look.copy(a.look); }
   function updateCamera(dt) {
     const c = G.course; if (!c) return;
+    if (G.bird && G.state !== 'address') { G.bird = false; $('vbMap').classList.remove('on'); }
     let tp, tl, k = 4;
     if (G.state === 'menu') { const t = W.time * 0.06; tp = new THREE.Vector3(Math.sin(t) * 30 + 12, 9 + Math.sin(t * 0.7) * 2, 12 - Math.cos(t) * 6); tl = new THREE.Vector3(12 + Math.sin(t) * 10, 4, -170); k = 1.5; }
+    else if (G.bird && G.state === 'address') { const a = birdCam(); tp = a.pos; tl = a.look; G.birdUp.copy(a.up); k = 2.6; }
     else if (G.state === 'address' || G.state === 'swing') { const a = addressCam(); tp = a.pos.clone(); tl = a.look.clone(); k = G.state === 'swing' ? 6 : 3.2; }
     else if (G.state === 'flight' || G.state === 'result') {
       const b = G.ball;
@@ -616,7 +646,13 @@ export function createGame() {
       if (performance.now() > G.nextAt && !G.paused) { if (G.ball && G.ball.mode === 'holed') { const p = curPlayer(); p.holed = true; } afterResult(); }
     }
     updateCamera(dt);
+    G.birdK += ((G.bird && G.state === 'address' ? 1 : 0) - G.birdK) * (1 - Math.exp(-3 * dt));
+    camera.up.set(0, 1, 0); if (G.birdK > 0.003) camera.up.lerp(G.birdUp, G.birdK).normalize();
     camera.position.copy(G.cam.pos); camera.lookAt(G.cam.look);
+    { const hf = W.hole; if (hf && hf.flagG) { const d = camera.position.distanceTo(hf.pin.position); hf.flagG.scale.setScalar(clamp(d / 70, 1, 6)); hf.beam.visible = d > 45; hf.beam.scale.set(clamp(d / 70, 1, 7), 1, clamp(d / 70, 1, 7)); }
+      const cp = curPlayer(); const showDot = G.birdK > 0.25 && G.state === 'address' && cp && G.course;
+      pinDot.visible = !!showDot; if (showDot) { const pn = G.course.H.pin; pinDot.position.set(pn.x, G.course.height(pn.x, pn.z) + 0.5, pn.z); pinDot.scale.setScalar(camera.position.distanceTo(pinDot.position) * 0.026); }
+      birdDot.visible = !!showDot; if (showDot) { const bp = cp.ball; birdDot.position.set(bp.x, G.course.height(bp.x, bp.z) + 0.5, bp.z); birdDot.scale.setScalar(camera.position.distanceTo(birdDot.position) * 0.03); } }
     if (G.ball && (G.state === 'flight' || G.state === 'result')) setBallMesh(G.ball.p.x, G.ball.p.y, G.ball.p.z);
     else if (G.course && (G.state === 'address' || G.state === 'swing') && curPlayer()) { const bp = curPlayer().ball; if (G.state === 'address') setBallMesh(bp.x, G.course.height(bp.x, bp.z) + P.R, bp.z); }
     // keep the sun's shadow box around the action
@@ -684,7 +720,7 @@ export function createGame() {
   G.inputMode = 'mouse';
   const camPanel = $('cam'), camVideo = $('camVideo'), camDraw = $('camDraw'), camCtx = camDraw.getContext('2d');
   const camIn = createCameraInput({
-    canReceive: () => G.state === 'address' && !$('menu').classList.contains('on'),
+    canReceive: () => G.state === 'address' && !G.bird && !$('menu').classList.contains('on'),
     onSwing: (s) => { if (G.state === 'address') fireShot(s); },
     ui: {
       video: camVideo,
@@ -721,6 +757,7 @@ export function createGame() {
   const stop_ = (f) => (e) => { e.stopPropagation(); f(); };
   $('camMin').addEventListener('click', stop_(() => { hudSt.min = !hudSt.min; applyHud(); }));
   $('camHud').addEventListener('click', stop_(() => { hudSt.hud = !hudSt.hud; applyHud(); }));
+  $('vbMap').addEventListener('click', () => setBird(!G.bird));
   $('vbHud').addEventListener('click', () => { hudSt.hud = !hudSt.hud; applyHud(); });
   // fullscreen / rotate: a browser tab follows the phone's rotation; locking the orientation needs fullscreen (or the installed app)
   const goFs = async () => { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} };
@@ -790,6 +827,8 @@ export function createGame() {
     const fine = s.held.has('LT') ? 0.2 : 1;
     if (P_.has('LEFT')) setAim(G.aim - fine); if (P_.has('RIGHT')) setAim(G.aim + fine);
     if (s.lx) setAim(G.aim + Math.sign(s.lx) * s.lx * s.lx * 18 * dt * (s.held.has('LT') ? 0.2 : 1));
+    if (P_.has('RT')) setBird(!G.bird);
+    if (G.bird) { if (P_.has('A')) setBird(false); return; }
     if (G.inputMode === 'camera') return;
     // swing with A: hold to charge, release to hit (same as Space)
     if (P_.has('A') && !G.charge) G.charge = { t0: performance.now() };

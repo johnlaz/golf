@@ -72,3 +72,5 @@ The camera only swings when a colour marker is locked (a neon glove or taped clu
 **Compact view (v2.4):** in camera mode, `▾` shrinks the camera card to just the preview, and `HUD` (or a right-stick click) hides the club and player panels. The app can now rotate to portrait as well as landscape (reinstall the PWA if your install is still locked to landscape).
 
 **Layouts (v2.5):** separate compact layouts for phone portrait and phone landscape (clubs become a single bottom strip in landscape; single-player hides the player list). The `HUD / ⛶ / ⟳` buttons at the top (landscape: centre, portrait: under the wind) hide the club panel, go fullscreen, and rotate (rotation lock needs fullscreen or the installed app).
+
+**Pin and map (v2.6):** the flag is bigger and brighter, grows with distance, and a thin orange beacon marks the pin from far away. **MAP** (or `M`, or the right trigger on a controller) switches to a bird's-eye view of the hole from your ball to the pin, with a white dot on the ball and a red dot on the pin. Aim and club still work in the map view; tap MAP again, press A / Space, or take any shot to go back.
