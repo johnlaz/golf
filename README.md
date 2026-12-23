@@ -83,3 +83,8 @@ Fixed: opening the scorecard mid-hole (Tab / controller Start) and pressing Clos
 - Rolling ball gets a bigger body, a warm halo and a pulsing cyan ring that scale with camera distance, plus a cyan roll trail on the ground.
 - Flight trail is coloured by ball speed: hot pink when slow, orange-gold on fast drives.
 - Golfer: sunglasses, hair, cap strap and vents, collar, back pockets, laces and cleats, wrist watch.
+
+## Camera tracking (v2.9)
+- Mid-swing the marker is coasted on its last velocity for up to 0.3 s when it smears or hides, so a fast backswing no longer drops the lock.
+- Colour match loosens while the marker moves fast (blur washes colour out).
+- Asks for 60 fps and a short manual exposure where the phone allows it; reverts if the picture gets too dark.

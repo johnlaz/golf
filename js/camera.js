@@ -13,7 +13,7 @@ export function createCameraInput({ onSwing, canReceive = () => true, ui }) {
     calibrating: false,
     prev: null, tr: [],                 // previous gray frame, trajectory samples
     still: 0, armed: false, swinging: false, lastSwingEnd: 0,
-    lastPoint: null, raf: 0, vfc: 0, lastT: 0,
+    lastPoint: null, vel: null, prevReal: null, lastReal: 0, lastSp: 0, raf: 0, vfc: 0, lastT: 0,
     markT: 0, markTry: 0, light: '', big: false,   // hands-free marker countdown / retry window, big status light
   };
   try { const o = JSON.parse(localStorage.getItem(STORE) || '{}'); if (o.target) S.target = o.target; if (o.calibPeak) S.calibPeak = o.calibPeak; if (o.facing) S.facing = o.facing; } catch {}
@@ -37,10 +37,26 @@ export function createCameraInput({ onSwing, canReceive = () => true, ui }) {
     } catch (e) { say('Camera blocked: allow camera access for this site.'); return false; }
     S.video = ui.video; S.video.srcObject = S.stream; S.video.muted = true; S.video.playsInline = true;
     await S.video.play().catch(() => {});
+    tuneExposure();
     S.on = true; S.prev = null; S.tr = []; S.still = 0; S.armed = false; S.swinging = false;
     ui.show(true); ui.mirror(S.facing === 'user'); loop();
     S.light = ''; say(S.target ? 'Hold still to arm, then swing.' : 'Set a marker: press Back on the controller (or tap Set marker), then hold your glove in the box.');
     return true;
+  }
+  // ask for a short exposure (less motion blur) if the phone lets us; undo it if the picture gets too dark
+  async function tuneExposure() {
+    try {
+      const tr = S.stream && S.stream.getVideoTracks()[0]; if (!tr || !tr.getCapabilities) return;
+      const cap = tr.getCapabilities(); S.fps = (tr.getSettings && tr.getSettings().frameRate) || 0;
+      if (!cap.exposureTime || !(cap.exposureMode || []).includes('manual')) return;
+      const want = Math.max(cap.exposureTime.min, Math.min(cap.exposureTime.max, 60));   // about 6 ms (units are 100 us)
+      await tr.applyConstraints({ advanced: [{ exposureMode: 'manual', exposureTime: want }] });
+      setTimeout(() => {
+        if (!S.on) return; wctx.drawImage(S.video, 0, 0, W, H); const d = wctx.getImageData(0, 0, W, H).data; let s = 0;
+        for (let p = 0; p < d.length; p += 16) s += d[p] * 0.3 + d[p + 1] * 0.59 + d[p + 2] * 0.11;
+        S.dark = s / (d.length / 16) / 255; if (S.dark < 0.14 && tr.applyConstraints) tr.applyConstraints({ advanced: [{ exposureMode: 'continuous' }] }).catch(() => {});
+      }, 900);
+    } catch {}
   }
   function stop() {
     S.on = false; cancelAnimationFrame(S.raf);
@@ -62,14 +78,15 @@ export function createCameraInput({ onSwing, canReceive = () => true, ui }) {
     const d = wctx.getImageData(0, 0, W, H).data; const n = W * H;
     let sx = 0, sy = 0, cnt = 0;
     if (S.target) {
-      const t = S.target;
+      const t = S.target, fast = S.swinging || S.lastSp > S.calibPeak * 0.15;
+      const tol = fast ? t.tol * 1.4 : t.tol, smin = Math.max(0.25, t.s * 0.55) * (fast ? 0.65 : 1), vmin = Math.max(0.22, t.v * 0.5) * (fast ? 0.7 : 1);
       for (let i = 0, p = 0; i < n; i++, p += 4) {
         const c = rgb2hsv(d[p], d[p + 1], d[p + 2]);
         let dh = Math.abs(c.h - t.h); if (dh > 180) dh = 360 - dh;
-        if (dh < t.tol && c.s > Math.max(0.25, t.s * 0.55) && c.v > Math.max(0.22, t.v * 0.5)) { sx += i % W; sy += (i / W) | 0; cnt++; }
+        if (dh < tol && c.s > smin && c.v > vmin) { sx += i % W; sy += (i / W) | 0; cnt++; }
       }
       S.prev = null;
-      if (cnt < 3) return null;
+      if (cnt < (fast ? 2 : 3)) return null;
     } else {
       const g = new Uint8Array(n); for (let i = 0, p = 0; i < n; i++, p += 4) g[i] = (d[p] * 77 + d[p + 1] * 151 + d[p + 2] * 28) >> 8;
       const pg = S.prev; S.prev = g; if (!pg) return null;
@@ -83,19 +100,30 @@ export function createCameraInput({ onSwing, canReceive = () => true, ui }) {
     if (!S.on || S.video.readyState < 2) return;
     const t = now / 1000, dtf = Math.min(0.5, Math.max(0, t - (S.lastT || t))); S.lastT = t;
     let pt = locate();
+    if (window.__camDrop > 0 && S.swinging && S.tr.length > 6) { window.__camDrop--; pt = null; }   // test hook: simulate lost frames
     ui.draw(pt, S.tr);
     // hands-free marker setting: count down, then lock onto the brightest colour inside the box
     if (S.markT > 0) { S.markT -= dtf; setLight('mark', Math.max(1, Math.ceil(S.markT)) + ''); say('Hold your glove up inside the box…'); if (S.markT <= 0) { S.markT = 0; S.markTry = 3; } return; }
     if (S.markTry > 0) { S.markTry -= dtf; setLight('mark', '…'); if (autoMark()) { S.markTry = 0; } else if (S.markTry <= 0) { S.markTry = 0; setLight('nomark'); say("Didn't see a bright colour in the box. Press Back to try again."); } return; }
+    // marker smeared or hidden for a moment mid-swing: keep going on its last velocity instead of dropping the swing
+    if (!pt && S.swinging && S.lastPoint && S.vel && S.lastReal) {
+      const ago = t - S.lastReal;
+      if (ago < 0.3) pt = { x: Math.max(0, Math.min(1, S.lastPoint.x + S.vel.x * ago)), y: Math.max(0, Math.min(1, S.lastPoint.y + S.vel.y * ago)), n: 0, pred: true };
+    }
     // a colour that fills a big part of the picture is the background, not the marker
     S.big = false; if (pt && S.target && pt.n > 1500 && !S.swinging) { pt = null; S.big = true; }
     // speed from the last few samples (frame widths per second)
     let sp = 0;
     if (pt) {
-      pt.t = t; S.lastPoint = pt; S.tr.push(pt); if (S.tr.length > 240) S.tr.shift();
+      pt.t = t;
+      if (!pt.pred) {
+        if (S.prevReal) { const dd = t - S.prevReal.t; if (dd > 0.001 && dd < 0.2) { const vx = (pt.x - S.prevReal.x) / dd, vy = (pt.y - S.prevReal.y) / dd; S.vel = S.vel ? { x: S.vel.x * 0.4 + vx * 0.6, y: S.vel.y * 0.4 + vy * 0.6 } : { x: vx, y: vy }; } }
+        S.prevReal = pt; S.lastReal = t; S.lastPoint = pt;
+      }
+      S.tr.push(pt); if (S.tr.length > 240) S.tr.shift();
       const k = S.tr.length; if (k >= 3) { let j = k - 2; while (j > 0 && t - S.tr[j].t < 0.07) j--; const a = S.tr[j], b = S.tr[k - 1]; sp = Math.hypot(b.x - a.x, b.y - a.y) / Math.max(b.t - a.t, 1e-3); }
-      pt.sp = sp;
-    } else if (S.tr.length) { const l = S.tr[S.tr.length - 1]; if (t - l.t > 0.3) { if (S.swinging) endSwing(t); S.tr.length = 0; } }
+      pt.sp = sp; S.lastSp = sp;
+    } else if (S.tr.length) { const l = S.tr[S.tr.length - 1]; if (t - l.t > (S.swinging ? 0.55 : 0.3)) { if (S.swinging) endSwing(t); S.tr.length = 0; S.vel = null; S.prevReal = null; } }
     // no marker, or marker not visible: never arm, never swing
     if (!S.target) { S.still = 0; S.armed = false; ui.armed(false); setLight('nomark'); if (S.swinging) { S.swinging = false; } return; }
     if (!pt && !S.swinging) { S.still = 0; if (S.armed) { S.armed = false; ui.armed(false); } setLight(S.big ? 'busy' : 'lost'); return; }
